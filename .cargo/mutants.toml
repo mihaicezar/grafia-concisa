@@ -36,5 +36,5 @@ exclude_re = [
     'replace && with \|\| in has_candidate',
     # xtask diff, changes: where old[i] != new[j], common[i][j] is the max of common[i + 1][j] and
     # common[i][j + 1], so common[i + 1][j] >= common[i][j] iff common[i + 1][j] >= common[i][j + 1]
-    'diff\.rs:289:87: replace \+ with \* in changes',
+    'diff\.rs:295:87: replace \+ with \* in changes',
 ]

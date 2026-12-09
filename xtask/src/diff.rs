@@ -268,14 +268,20 @@ fn report_changes(before: &Path, after: &Path) -> Result<(String, usize)> {
     Ok((out, changed))
 }
 
-/// `old` and `new` line by line: each line of their longest common subsequence (' '), and the
-/// others, removed ('-') or added ('+'), in order.
+/// `old` and `new` line by line: each line of their longest common subsequence (' ', as in
+/// `new`), and the others, removed ('-') or added ('+'), in order. Lines that differ only in the
+/// line numbers of the rules (`pasi.yaml:156`) are the same: a comment added to a rule file moves
+/// the lines below it, and changes no rule.
 fn changes<'a>(old: &[&'a str], new: &[&'a str]) -> Vec<(char, &'a str)> {
+    let (a, b): (Vec<String>, Vec<String>) = (
+        old.iter().map(|l| without_lines(l)).collect(),
+        new.iter().map(|l| without_lines(l)).collect(),
+    );
     // common[i][j]: the length of the longest common subsequence of old[i..] and new[j..]
     let mut common = vec![vec![0usize; new.len() + 1]; old.len() + 1];
     for i in (0..old.len()).rev() {
         for j in (0..new.len()).rev() {
-            common[i][j] = match old[i] == new[j] {
+            common[i][j] = match a[i] == b[j] {
                 true => common[i + 1][j + 1] + 1,
                 false => common[i + 1][j].max(common[i][j + 1]),
             };
@@ -283,8 +289,8 @@ fn changes<'a>(old: &[&'a str], new: &[&'a str]) -> Vec<(char, &'a str)> {
     }
     let (mut i, mut j, mut out) = (0, 0, Vec::new());
     while i < old.len() || j < new.len() {
-        if i < old.len() && j < new.len() && old[i] == new[j] {
-            out.push((' ', old[i]));
+        if i < old.len() && j < new.len() && a[i] == b[j] {
+            out.push((' ', new[j]));
             (i, j) = (i + 1, j + 1);
         } else if j == new.len() || (i < old.len() && common[i + 1][j] >= common[i][j + 1]) {
             out.push(('-', old[i]));
@@ -295,6 +301,18 @@ fn changes<'a>(old: &[&'a str], new: &[&'a str]) -> Vec<(char, &'a str)> {
         }
     }
     out
+}
+
+/// `line` without the line numbers of the rules: `pasi.yaml:156` → `pasi.yaml:`.
+fn without_lines(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    while let Some(at) = rest.find(".yaml:") {
+        let end = at + ".yaml:".len();
+        out += &rest[..end];
+        rest = rest[end..].trim_start_matches(|c: char| c.is_ascii_digit());
+    }
+    out + rest
 }
 
 /// Runs git in `root`; returns its output, trimmed.
@@ -438,7 +456,7 @@ mod tests {
     #[test]
     fn line_changes() {
         // (old, new, the changes as signs and lines)
-        let cases: [(&str, &str, &str); 12] = [
+        let cases: [(&str, &str, &str); 14] = [
             ("a b c", "a b c", " a  b  c"),
             ("a b c", "a x c", " a -b +x  c"),
             ("a b", "a b c", " a  b +c"),
@@ -452,12 +470,31 @@ mod tests {
             ("a a", "b a a", "+b  a  a"),
             ("a a", "b a", "-a +b  a"),
             ("a b a", "c a", "-a -b +c  a"),
+            // the line numbers of the rules don't count: the line is shown as it is now
+            ("p.yaml:1 q.yaml:2", "p.yaml:5 q.yaml:2", " p.yaml:5  q.yaml:2"),
+            ("p.yaml:1", "p.yaml:1x", "-p.yaml:1 +p.yaml:1x"),
         ];
         for (old, new, expected) in cases {
             let (old, new): (Vec<&str>, Vec<&str>) =
                 (old.split_whitespace().collect(), new.split_whitespace().collect());
             let got: Vec<String> = changes(&old, &new).iter().map(|(s, l)| format!("{s}{l}")).collect();
             assert_eq!(got.join(" "), expected, "{old:?} → {new:?}");
+        }
+    }
+
+    #[test]
+    fn rule_lines() {
+        let cases = [
+            ("| `pasi.yaml:156` „ie” | 3 |", "| `pasi.yaml:` „ie” | 3 |"),
+            (
+                "`hiat-ea.yaml:27` `eat` (1): `miază` (mi-a-ză; silabisiri.yaml:29)",
+                "`hiat-ea.yaml:` `eat` (1): `miază` (mi-a-ză; silabisiri.yaml:)",
+            ),
+            ("no rule", "no rule"),
+            ("a.yaml:x", "a.yaml:x"),
+        ];
+        for (line, expected) in cases {
+            assert_eq!(without_lines(line), expected);
         }
     }
 

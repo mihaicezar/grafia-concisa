@@ -146,7 +146,7 @@ How these are turned into spellings is in the spec. The records are read in a fi
 `cargo xtask diff BASE` lists, in Romanian, the words whose output the working tree changes against the commit BASE (`main`, for a branch):
 - it writes the snapshots of BASE, in a worktree (`target/diff-base`), and of the working tree into `data/snapshot/before` and `data/snapshot/after`, on the pinned export, or each on its own export when `dexonline.lock` changed;
 - it writes `data/snapshot/diff.md`: the forms whose default spelling, alternatives, -eẹ/aẹ/oẹ spelling or current form changed, the forms added or removed, then the rows of the snapshot's other files that changed. `--max N` keeps at most N rows per section;
-- it also writes the report of the rules (below) of BASE and of the working tree, `raport.md` beside each snapshot, and ends `diff.md` with the report's lines that changed, under their headings. A BASE from before the report has none: the report is then new.
+- it also writes the report of the rules (below) of BASE and of the working tree, `raport.md` beside each snapshot, and ends `diff.md` with the report's lines that changed, under their headings. A line whose rules only moved, `pasi.yaml:156` become `pasi.yaml:157` after a comment, has not changed. A BASE from before the report has none: the report is then new.
 
 On a pull request, CI runs it against the base branch with `--max 50`, and posts `diff.md` in the job's summary and in one comment on the pull request, replaced on each push; the summary also holds the whole report. A pull request from a fork gets the summary only, since its token can't write.
 
