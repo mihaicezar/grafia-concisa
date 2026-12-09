@@ -5,7 +5,7 @@ use super::*;
 
 pub(super) const VOWELS: &str = "aeiouăâî";
 
-pub(super) fn is_vowel(c: char) -> bool {
+pub fn is_vowel(c: char) -> bool {
     VOWELS.contains(c)
 }
 
@@ -18,10 +18,13 @@ pub enum Rule {
 }
 
 /// What decided whether a pair of vowels is cut: an explicit syllabification
-/// (`silabisiri.yaml`, at this line), dexonline's complete or partial one, or the fallback rules.
+/// (`silabisiri.yaml`, at this line), the syllabification of an obsolete lemma (`invechite.yaml`,
+/// at this line; see `build::reading_traced`), dexonline's complete or partial one, or the
+/// fallback rules.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Origin {
     Explicit(usize),
+    Obsolete(usize),
     Dexonline,
     Partial,
     Rule(Rule),
@@ -61,7 +64,8 @@ impl Source {
 /// Uses the first comma-separated variant. It may be complete ('fa-mi-li-e'),
 /// a word end ('-li-e'), a word start ('a-ce-tal-') or a word interior
 /// ('-pioa-'). None if it does not fit the word (or an interior fits twice).
-pub(super) fn dexonline_cuts(word: &[char], hyphenation: &str) -> Option<(HashSet<usize>, usize, usize)> {
+/// The span holds the index of the second letter of each pair it settles: [lo, hi].
+pub fn dexonline_cuts(word: &[char], hyphenation: &str) -> Option<(HashSet<usize>, usize, usize)> {
     let h = hyphenation.split(',').next().unwrap_or("").trim();
     let (lead, trail) = (h.starts_with('-'), h.ends_with('-'));
     let frag = h.trim_matches('-');

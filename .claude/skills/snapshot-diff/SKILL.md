@@ -26,10 +26,10 @@ A `forms.tsv` row is `form, concise, concise_ee, alternatives, current`. `diff.m
 4. current form of an obsolete form changed (column 5);
 5. forms added or removed (a dexonline update, or a change to which forms are stored).
 
-Then come the changed rows of the other files: `unknown.tsv` (rules alone), `revert.tsv`, `ee_revert.tsv`, `stats.tsv`, `references.tsv`, `convert.tsv` and the lemma lists.
+Then come the changed rows of the other files: `unknown.tsv` (rules alone), `revert.tsv`, `ee_revert.tsv`, `stats.tsv`, `references.tsv`, `convert.tsv` and the lemma lists. Last come the lines that changed in the report of the rules (`raport.md`, beside each snapshot; README.md, *The report of the rules, and the explanation of a word*), as a diff under their headings: what each step and entry decides, and how the rules alone compare with dexonline.
 
 `data/` is ignored by git; nothing here is committed. On a pull request, CI runs the same command against the base branch and comments `diff.md`.
 
 ## Report
 
-In the reply give the counts per group and up to 30 words per group as `form: old → new`. For a rule change, separate the words the decision predicts (its examples, or its pattern) from the others. The others are side effects: list them for Cezar, in Romanian, and don't commit until he has seen them. No change at all after a rule change means the rule touched no form in the database: say so.
+In the reply give the counts per group and up to 30 words per group as `form: old → new`, and summarize the report's changed lines: which steps or entries now decide more or fewer lemmas, and new disagreements with dexonline. For a rule change, separate the words the decision predicts (its examples, or its pattern) from the others. The others are side effects: list them for Cezar, in Romanian, and don't commit until he has seen them. No change at all after a rule change means the rule touched no form in the database: say so.

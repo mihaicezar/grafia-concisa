@@ -12,19 +12,20 @@ exclude_re = [
     # rule_cut: ia + -abil after a consonant is a hiatus anyway (fiabil), and after a vowel the
     # -abil rule does not apply; no other vowel pair + -abil follows a consonant in any word
     'rules\.rs:332:14: replace == with != in rule_cut',
-    # concise_from_reference: a cut at the lemma's end is never read (only cuts < p or at p < len are)
-    'rules\.rs:502:38: replace - with / in concise_from_reference',
+    # Derived::new: a cut at the lemma's end is never read (only cuts < p or at p < len are)
+    'spelling\.rs:91:42: replace - with / in Derived::new',
     # titlecase letters (ǅ, ǈ, ǋ) do not occur in Romanian
     'in is_titlecase',
     'replace is_titlecase -> bool with false',
     # apply_case: a one-letter template is never a word with a candidate digraph or an -ee spelling
     'rules\.rs:743:33: replace > with >= in apply_case',
-    # ro_order: the forms of an ee_revert tie share their stem and differ only in -ee/-eie/-euri,
-    # so only the order of e, i, u matters (the test zzbeleẹ: e before u)
+    # ro_order: in the core, the forms of an ee_revert tie share their stem and differ only in
+    # -ee/-eie/-euri, so only the order of e, i, u matters (the test zzbeleẹ: e before u); the
+    # report of grafia-pipeline also sorts its lemmas with it, which its own tests check
     # build: the map of current forms would also hold the forms of other lemmas, never looked up
-    'build\.rs:215:64: replace == with != in build',
-    'build\.rs:94:33: replace == with != in ro_order',
-    'build\.rs:95:47: replace \+ with \* in ro_order',
+    'build\.rs:339:64: replace == with != in build',
+    'build\.rs:205:33: replace == with != in ro_order',
+    'build\.rs:206:47: replace \+ with \* in ro_order',
     # code_hash: bytes[i * 1] is the / itself, which is no newline: the comment still ends at the
     # newline, and line_start stays true
     'lib\.rs:40:50: replace \+ with \* in code_hash',
@@ -33,4 +34,7 @@ exclude_re = [
     # not unknown
     'replace has_candidate -> bool with true',
     'replace && with \|\| in has_candidate',
+    # xtask diff, changes: where old[i] != new[j], common[i][j] is the max of common[i + 1][j] and
+    # common[i][j + 1], so common[i + 1][j] >= common[i][j] iff common[i + 1][j] >= common[i][j + 1]
+    'diff\.rs:289:87: replace \+ with \* in changes',
 ]

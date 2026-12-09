@@ -5,9 +5,15 @@
 //!   cargo run --release -p grafia-pipeline -- build --mysql --port 3307
 //!   cargo run --release -p grafia-pipeline -- build --text records.tsv [--known known.txt] [--date date.txt]
 //!   cargo run --release -p grafia-pipeline -- export --port 3307
+//!   cargo run --release -p grafia-pipeline -- report --export DIR [--out data/raport.md]
+//!   cargo run --release -p grafia-pipeline -- explain --export DIR WORD…
 //!   cargo run --release -p grafia-pipeline -- seed
+//!
+//! `cargo xtask report` and `cargo xtask explain WORD…` run report and explain on the pinned export.
+mod explain;
 mod load;
 mod records;
+mod report;
 mod seed;
 
 use std::collections::HashSet;
@@ -33,6 +39,24 @@ enum Command {
         /// The directory for records.tsv, known.txt and date.txt
         #[arg(long, default_value = "data")]
         out: PathBuf,
+    },
+    /// Write the report of the fallback rules, in Romanian: what each step and each entry of a
+    /// table decides, and how the rules alone compare with dexonline
+    Report {
+        /// The export: records.tsv, known.txt and date.txt
+        #[arg(long, value_name = "DIR")]
+        export: PathBuf,
+        #[arg(long, default_value = "data/raport.md")]
+        out: PathBuf,
+    },
+    /// Explain, in Romanian, what gives each word its spelling: its records, the source of each
+    /// cut, and the derivation of the form from its lemma
+    Explain {
+        /// The export: records.tsv and known.txt
+        #[arg(long, value_name = "DIR")]
+        export: PathBuf,
+        #[arg(required = true)]
+        words: Vec<String>,
     },
     /// Build a small development data file, without MariaDB
     Seed {
@@ -112,6 +136,24 @@ fn main() -> Result<()> {
                 "{}: records.tsv ({n} records), known.txt, date.txt ({date})",
                 out.display()
             );
+            Ok(())
+        }
+        Command::Report { export, out } => {
+            let records = read(&export.join("records.tsv"))?;
+            let known = records::known_from_text(&read(&export.join("known.txt"))?);
+            let date = records::date_from_text(&read(&export.join("date.txt"))?)?;
+            let text = report::report(records::from_text(&records)?, &known, &date);
+            if let Some(dir) = out.parent() {
+                fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
+            }
+            fs::write(&out, text).with_context(|| format!("writing {}", out.display()))?;
+            println!("{}", out.display());
+            Ok(())
+        }
+        Command::Explain { export, words } => {
+            let records: Vec<_> = records::from_text(&read(&export.join("records.tsv"))?)?.collect();
+            let known = records::known_from_text(&read(&export.join("known.txt"))?);
+            print!("{}", explain::explain(&records, &known, &words));
             Ok(())
         }
         Command::Seed { out } => {
