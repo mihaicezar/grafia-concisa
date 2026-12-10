@@ -50,6 +50,17 @@ const WORDS: &[(&str, &str)] = &[
     ("șoa-re-ce", "șōrece"),
     ("ie-pu-re", "ẹpure"),
     ("pâi-nea", "pâinē"), // â is the â -> î switch's job, applied after the lookup
+    // the old iea: an i and the diphthong ia, wherever it is
+    ("gin-gi-ea", "gingiė"),
+    ("strei-ea", "streiė"),
+    ("vi-ea-ță", "viėță"),
+    ("zziea-oa", "zziėō"), // a pair right after it: no word of dexonline has one
+    // ...not in the words of invechite.yaml: iea_pastrate, even with a diphthong cut
+    ("hy-gi-e-a", "hygiea"),
+    ("șal-vie-al-bă", "șalviealbă"),
+    ("a-ga-thi-ea", "agathiea"),
+    ("gol-di-ea-na", "goldieana"),
+    ("fair-ri-ea-num", "fairrieanum"),
 ];
 
 // Forms without their own syllabification: cuts come from the lemma.
@@ -85,7 +96,11 @@ const DERIVED: &[(&str, &str, &str, &str)] = &[
     ("știau", "ști", "știau", "V"),
     ("neștie", "ne-ști", "neștie", "V"),
     ("preștia", "pre-ști", "preștia", "V"),
-    ("locuia", "lo-cu-i", "locuė", "V"), // ...not after a vowel
+    ("locuia", "lo-cu-i", "locuė", "V"),   // ...not after a vowel
+    ("boiească", "boiesc", "boiėscă", ""), // the old iea, in a form too
+    ("agiească", "agi-esc", "agiėscă", ""),
+    ("pușchieaua", "puș-chi-e", "pușchiėua", ""),
+    ("zbieară", "zbie-ra", "zbiėră", "V"),
 ];
 
 // -ee rule: (form, lemma syllabified, number, expected with switch)
@@ -903,6 +918,9 @@ const TEXTS: &[(&str, bool, &str, &[&str], bool)] = &[
     ),
     ("Traiană Troian", false, "Traėnă Troėn", &["Traiană", "Troian"], true), // exact forms only; the others convert
     ("zzoaus Zzoaus", false, "zzōus Zzoaus", &["zzoaus"], true),             // -us: a name, with a capital
+    // the old iea, in unknown words too, and the words of invechite.yaml: iea_pastrate
+    ("Gingiea, VIEAȚA", false, "Gingiė, VIĖȚA", &["VIEAȚA"], true),
+    ("Carnegiea", false, "Carnegiea", &["Carnegiea"], true),
 ];
 
 // (concise text, expected standard text, -ee switch)
@@ -1135,6 +1153,9 @@ fn round_trip_whole_db() {
         } else if !row.current.is_empty() {
             // ...and an obsolete form to its current form, or, with several, to itself
             row.current.iter().cloned().chain([form.clone()]).collect()
+        } else if form.contains("iea") {
+            // ...and the old iea, written iė, to iia by the character map, or to ia by the -iėscă rule
+            vec![form.clone(), form.replace("iea", "iia"), form.replace("iea", "ia")]
         } else {
             vec![form.clone()]
         };

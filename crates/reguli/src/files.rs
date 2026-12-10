@@ -134,6 +134,7 @@ fn misfit(list: &List, w: &str) -> Option<String> {
         Shape::WithA => {
             (!w.contains('â')).then(|| format!("„{w}” nu are â, deci nu e o rădăcină care își păstrează â."))
         }
+        Shape::WithIea => (!w.contains("iea")).then(|| format!("„{w}” nu are iea, ca toate cuvintele din „{key}”.")),
     }
 }
 

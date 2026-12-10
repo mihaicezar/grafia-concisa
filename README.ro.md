@@ -17,6 +17,8 @@ Concizia se aplică ori de câte ori nu e vorba de un hiat, adică atunci când 
 
 În interiorul unei silabe, căutarea merge de la stânga la dreapta, fără suprapuneri: *leoarcă* → *leōrcă*, *aripioară* → *aripiōră*.
 
+Grafia veche *iea* se scrie *iė*, un i urmat de diftongul ia, oriunde ar fi în cuvânt și oricum ar fi despărțit în silabe: *gingiea* → *gingiė*, *Andreiea* → *Andreiė*, *vieață* → *viėță*, *zbieară* → *zbiėră*, *boiească* → *boiėscă*. Nu are variantă pe comutatorul de omografe. Formele lemelor din `invechite.yaml: iea_pastrate`, al căror *iea* nu e această grafie veche, îl păstrează așa cum e scris: *șalviealbă* (*șalvie* + *albă*), *Carnegiea*, *hygiea*.
+
 O formă poate avea mai multe grafii concise corecte. Are întotdeauna una implicită (*ceai* → *cēi*). O formă cu două despărțiri în silabe (un omograf) are și cealaltă grafie, iar utilizatorul poate comuta pe ea (vezi *Omografe*). Excepția e regula opțională -eẹ/aẹ/oẹ, care dă o singură grafie pe formă.
 
 ## Sursa despărțirii în silabe
@@ -187,7 +189,7 @@ Cuvintele fără grup candidat, fără iăr și fără rădăcină învechită n
 
 ## Conversia inversă
 
-Conversia concis → standard este deocamdată o înlocuire de caractere (ẹ→ie, ė→ia, ē→ea, ō→oa), cu excepția lui ė din -iėză/-iėscă/-iėsca final, care redevine a (*studiėză* → *studiază*, *sfiėscă* → *sfiască*, *fiėsca* → *fiasca*). Asta e valabil doar cu regulile actuale și nu e o proprietate garantată. E inexactă pentru *fiiască*, *fiiasca* → *fiėscă*, *fiėsca*, care redevin *fiască*, *fiasca*. Un infinitiv lung în -iare nu e refăcut: *apreciere* rămâne *apreciere*. î rămâne neschimbat, deci â nu e refăcut după regula â → î (*cîine* rămâne *cîine*).
+Conversia concis → standard este deocamdată o înlocuire de caractere (ẹ→ie, ė→ia, ē→ea, ō→oa), cu excepția lui ė din -iėză/-iėscă/-iėsca final, care redevine a (*studiėză* → *studiază*, *sfiėscă* → *sfiască*, *fiėsca* → *fiasca*). Asta e valabil doar cu regulile actuale și nu e o proprietate garantată. E inexactă pentru *fiiască*, *fiiasca* → *fiėscă*, *fiėsca*, care redevin *fiască*, *fiasca*. Grafia veche *iea* nu e refăcută: *gingiė* redevine *gingiia*, *boiėscă* redevine *boiască*. Un infinitiv lung în -iare nu e refăcut: *apreciere* rămâne *apreciere*. î rămâne neschimbat, deci â nu e refăcut după regula â → î (*cîine* rămâne *cîine*).
 
 Cu comutatorul -eẹ/aẹ/oẹ pornit, textul e citit ca scris cu regula -eẹ/aẹ/oẹ. Un cuvânt e căutat întâi printre grafiile pe care regula le dă formelor din bază (`ee_revert`) și revine la forma din care provine: *orhideẹ* → *orhidee*, *orhideile* → *orhideele*, *ideė* → *ideea*, *bombeẹle* → *bombeurile* (dexonline nu are *bombeele*), *Naẹ* → *Nae*, *aloẹ* → *aloe*, *Băbōẹ* → *Băboae*. Mai multe forme din dexonline pot da aceeași grafie, prin regulă sau neschimbate (*zeẹi*: forma *zeiei*, sau *zeei* prin regulă). Ele sunt restrânse în trei pași:
 1. o formă a unui lexem DEX-MDA-DOOM bate una fără. Lexemul trebuie să aibă o definiție proprie (al cărei titlu e chiar el) din MDA\*, DEX\*, NODEX\* sau DOOM\*; o mențiune în definiția altui cuvânt nu contează. *aleẹ* → *alee* (nu *aleie*, doar în Scriban), *cheẹ* → *cheie* (nu *chee*), *acneẹ* → *acnee* (*acneie* e doar pomenit la *coș* în MDA2);
@@ -209,6 +211,7 @@ Listele făcute de mână ale regulilor, pașii regulilor de rezervă și tabele
 | `silabisiri.yaml` | (un cuvânt) | despărțirile în silabe ale lui Cezar, `cuvânt: silabisire` sau `cuvânt: [silabisire, ...]`, cea implicită prima (vezi *Sursa despărțirii în silabe*) | are literele cuvântului și nicio silabă goală |
 | `invechite.yaml` | `leme` | lemele învechite, în ordine, fiecare cu `lema` (despărțită în silabe), `actuala`, `tulpina` și `fara_forme` (`true` sau `false`; implicit `false`), vezi *Forme învechite* | `tulpina` e începutul lui `lema`; cu `fara_forme: true`, `actuala` are cel puțin atâtea litere câte are `tulpina` |
 | | `iare_pastrate` | lemele în -iare care nu sunt infinitive lungi (vezi *Sursa despărțirii în silabe*) | se termină în -iare |
+| | `iea_pastrate` | lemele al căror *iea* nu e grafia veche, păstrat așa cum e scris (vezi *Regula*) | conține iea |
 | `ee.yaml` | `nume` | numele feminine de persoane (vezi *Regula opțională -eẹ/aẹ/oẹ*) | se termină în -eea, -ee sau -oe |
 | | `ae_oe` | cuvintele în -ae/-oe ale regulii -eẹ/aẹ/oẹ; numele în -oe din `nume` contează ca fiind ale ei și nu sunt scrise în ea | se termină în -ae sau -oe; nu e un nume în -oe din `nume` |
 | | `eea_neschimbate` | cuvintele-titlu în -eea care păstrează -eē | se termină în -eea |

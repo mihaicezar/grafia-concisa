@@ -15,6 +15,8 @@ Concision applies whenever no hiatus is involved, i.e. both vowels are in the sa
 
 Within a syllable the scan runs left to right and matches do not overlap: *leoarcă* → *leōrcă*, *aripioară* → *aripiōră*.
 
+The old spelling *iea* is written *iė*, an i followed by the diphthong ia, wherever it is in the word and whatever its syllabification: *gingiea* → *gingiė*, *Andreiea* → *Andreiė*, *vieață* → *viėță*, *zbieară* → *zbiėră*, *boiească* → *boiėscă*. It has no alternative on the homograph switch. The forms of the lemmas of `invechite.yaml: iea_pastrate`, whose *iea* is not that old spelling, keep it as written: *șalviealbă* (*șalvie* + *albă*), *Carnegiea*, *hygiea*.
+
 A word form may have more than one correct concise spelling. It always has one default (*ceai* → *cēi*). A form with two syllabifications (a homograph) also carries its other spelling, and the user can switch to it (see *Homographs*). The optional -eẹ/aẹ/oẹ rule is the exception: it gives one output per form.
 
 ## Syllabification source
@@ -185,7 +187,7 @@ Words with no candidate digraph, no iăr and no obsolete stem are never looked u
 
 ## Reverse conversion
 
-Concise → standard is currently a character map (ẹ→ie, ė→ia, ē→ea, ō→oa), except that the ė of a word-final -iėză/-iėscă/-iėsca reverts to a (*studiėză* → *studiază*, *sfiėscă* → *sfiască*, *fiėsca* → *fiasca*). This holds only under the current rules and is not a guaranteed property. It is inexact for *fiiască*, *fiiasca* → *fiėscă*, *fiėsca*, which revert to *fiască*, *fiasca*. A long infinitive in -iare is not restored: *apreciere* stays *apreciere*. î is left unchanged, so â is not restored after the â → î rule (*cîine* stays *cîine*).
+Concise → standard is currently a character map (ẹ→ie, ė→ia, ē→ea, ō→oa), except that the ė of a word-final -iėză/-iėscă/-iėsca reverts to a (*studiėză* → *studiază*, *sfiėscă* → *sfiască*, *fiėsca* → *fiasca*). This holds only under the current rules and is not a guaranteed property. It is inexact for *fiiască*, *fiiasca* → *fiėscă*, *fiėsca*, which revert to *fiască*, *fiasca*. The old spelling *iea* is not restored: *gingiė* reverts to *gingiia*, *boiėscă* to *boiască*. A long infinitive in -iare is not restored: *apreciere* stays *apreciere*. î is left unchanged, so â is not restored after the â → î rule (*cîine* stays *cîine*).
 
 With the -eẹ/aẹ/oẹ switch on, the input is read as written with the -eẹ/aẹ/oẹ rule. A word is first looked up among the spellings the rule gives to database forms (`ee_revert`), and reverts to the form it came from: *orhideẹ* → *orhidee*, *orhideile* → *orhideele*, *ideė* → *ideea*, *bombeẹle* → *bombeurile* (dexonline has no *bombeele*), *Naẹ* → *Nae*, *aloẹ* → *aloe*, *Băbōẹ* → *Băboae*. Several dexonline forms may give the same spelling, by the rule or unchanged (*zeẹi*: the form *zeiei*, or *zeei* by the rule). They are narrowed down in three steps:
 1. a form of a DEX-MDA-DOOM lexeme beats one without. The lexeme needs a definition of its own (its headword) from MDA\*, DEX\*, NODEX\* or DOOM\*; a mention in another word's definition does not count. *aleẹ* → *alee* (not *aleie*, Scriban only), *cheẹ* → *cheie* (not *chee*), *acneẹ* → *acnee* (*acneie* is only mentioned under *coș* in MDA2);
@@ -207,6 +209,7 @@ The hand lists of the rules, the steps of the fallback rules and their exception
 | `silabisiri.yaml` | (a word) | Cezar's syllabifications, `word: syllabification` or `word: [syllabification, ...]`, the default first (see *Syllabification source*) | has the word's letters, and no empty syllable |
 | `invechite.yaml` | `leme` | the obsolete lemmas, in order, each with `lema` (syllabified), `actuala`, `tulpina` and `fara_forme` (`true` or `false`; by default `false`), see *Obsolete forms* | `tulpina` starts `lema`; with `fara_forme: true`, `actuala` has at least as many letters as `tulpina` |
 | | `iare_pastrate` | the lemmas in -iare that are no long infinitives (see *Syllabification source*) | ends in -iare |
+| | `iea_pastrate` | the lemmas whose *iea* is not the old spelling, kept as written (see *Rule*) | holds iea |
 | `ee.yaml` | `nume` | the feminine names of persons (see *Optional rule: -eẹ/aẹ/oẹ*) | ends in -eea, -ee or -oe |
 | | `ae_oe` | the words in -ae/-oe of the -eẹ/aẹ/oẹ rule; the names in -oe of `nume` count as its words, and are not written in it | ends in -ae or -oe; is no name in -oe of `nume` |
 | | `eea_neschimbate` | the headwords in -eea that keep -eē | ends in -eea |

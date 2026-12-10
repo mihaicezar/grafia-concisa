@@ -20,6 +20,9 @@ use super::*;
 ///     replaced vowel): diphthong (ideea <- i-de-e, creează <- cre-a,
 ///     doarme <- dor-mi, ploaie <- plo-ua, scheaună <- sche-u-na).
 ///
+/// The old spelling iea is written iė, an i and the diphthong ia (gingiea, vieață, boiească <-
+/// boiesc), except in the forms of the lemmas of IEA_KEPT, which keep it (șalviealbă).
+///
 /// The suffix -ează/-ească after a hiatus i keeps an e form, as in the other
 /// forms: -ază of an i-a verb -> -ėză (studiază <- stu-di-a, like studiez),
 /// -ască of an i-i verb -> -ėscă (sfiască <- sfi-i, like sfiesc), -ască/-asca
@@ -28,20 +31,28 @@ pub fn concise_from_reference(form: &str, reference: &str, verb: bool) -> String
     let derived = Derived::new(form, reference);
     let (f, lemma) = (&derived.form, &derived.lemma);
 
-    let mut out = Vec::with_capacity(f.len());
+    let mut out = Vec::with_capacity(f.len() + 1);
     let mut i = 0;
-    while i < f.len() {
-        match f.get(i + 1).and_then(|&next| digraph(f[i], next)) {
-            Some(c) if !derived.pair(i, verb).0 => {
-                out.push(c);
-                i += 2;
+    for group in groups(&derived, verb) {
+        match group {
+            Group::Pair { at, cut: true, .. } => out.extend(&f[i..at + 1]),
+            Group::Pair { at, .. } => {
+                out.extend(&f[i..at]);
+                out.extend(digraph(f[at], f[at + 1]));
             }
-            _ => {
-                out.push(f[i]);
-                i += 1;
+            Group::Iea { at, kept: true } => out.extend(&f[i..at + 3]),
+            Group::Iea { at, .. } => {
+                out.extend(&f[i..at]);
+                out.extend(['i', 'ė']);
             }
         }
+        i = match group {
+            Group::Pair { at, cut: true, .. } => at + 1,
+            Group::Pair { at, .. } => at + 2,
+            Group::Iea { at, .. } => at + 3,
+        };
     }
+    out.extend(&f[i..]);
     let lemma = text(lemma);
     if reference.ends_with("i-a") && form == lemma.clone() + "ză" {
         return drop_last(&out, 3) + "ėză";
@@ -123,6 +134,38 @@ impl Derived {
         }
         (false, Derivation::Other)
     }
+}
+
+/// A group of letters of a form that its spelling decides.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    /// the pair of vowels form[at], form[at+1] of a digraph: cut (a hiatus) or not, by its row
+    Pair { at: usize, cut: bool, row: Derivation },
+    /// the old spelling iea at `at`, written iė, or kept as written in the forms of a lemma of
+    /// IEA_KEPT
+    Iea { at: usize, kept: bool },
+}
+
+/// The groups of `derived`'s form that its spelling decides, left to right, as the conversion
+/// scans them: a diphthong takes both its letters (ploaie: oa, then ie), and a hiatus only its
+/// first (aceea: e-e, then ea).
+pub fn groups(derived: &Derived, verb: bool) -> Vec<Group> {
+    let f = &derived.form;
+    let kept = IEA_KEPT.contains(&text(&derived.lemma).as_str());
+    let (mut groups, mut i) = (Vec::new(), 0);
+    while i + 1 < f.len() {
+        if f[i..].starts_with(&['i', 'e', 'a']) {
+            groups.push(Group::Iea { at: i, kept });
+            i += 3;
+        } else if digraph(f[i], f[i + 1]).is_some() {
+            let (cut, row) = derived.pair(i, verb);
+            groups.push(Group::Pair { at: i, cut, row });
+            i += if cut { 1 } else { 2 };
+        } else {
+            i += 1;
+        }
+    }
+    groups
 }
 
 pub(super) fn digraph(a: char, b: char) -> Option<char> {
