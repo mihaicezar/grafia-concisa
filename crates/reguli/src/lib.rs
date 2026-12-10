@@ -54,14 +54,17 @@ pub enum Shape {
     VowelIan,
     /// holds â
     WithA,
+    /// holds iea
+    WithIea,
 }
 
 /// The lists of words, in the order of their files and of their keys: a new list is a line
 /// here, and the core's code that reads its constant. The names in -oe of `nume` follow the
 /// -ae/-oe rule, so they count as words of `ae_oe`.
 #[rustfmt::skip]
-pub const LISTS: [List; 8] = [
+pub const LISTS: [List; 9] = [
     List { file: "invechite.yaml", key: "iare_pastrate", constant: "IARE_KEPT", shape: Shape::Ending(&["iare"]), plus: None },
+    List { file: "invechite.yaml", key: "iea_pastrate", constant: "IEA_KEPT", shape: Shape::WithIea, plus: None },
     List { file: "ee.yaml", key: "nume", constant: "NAMES", shape: Shape::Ending(&["eea", "ee", "oe"]), plus: None },
     List { file: "ee.yaml", key: "ae_oe", constant: "AE_OE", shape: Shape::Ending(&["ae", "oe"]), plus: Some(("nume", "oe")) },
     List { file: "ee.yaml", key: "eea_neschimbate", constant: "EEA_UNCHANGED", shape: Shape::Ending(&["eea"]), plus: None },

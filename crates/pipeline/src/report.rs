@@ -84,9 +84,14 @@ pub fn result(cut: bool) -> &'static str {
 
 /// True if the cut of the pair of vowels before `at` (word[at-1], word[at]) can change a spelling:
 /// ie, ia, ea and oa, which the spelling writes ẹ, ė, ē, ō, and the final ii of a verb, whose forms
-/// keep its cut (sfii: sfiește, priască).
+/// keep its cut (sfii: sfiește, priască). Not the ie and ea of an iea, which is written iė or kept,
+/// whatever their cuts (gingiea).
 pub fn counted(word: &[char], at: usize, verb: bool) -> bool {
     let pair = [word[at - 1], word[at]];
+    let iea = |i: usize| word.get(i..i + 3) == Some(&['i', 'e', 'a'][..]);
+    if iea(at - 1) || at >= 2 && iea(at - 2) {
+        return false;
+    }
     DIGRAPHS.iter().any(|(digraph, _)| *digraph == pair) || (verb && pair == ['i', 'i'] && at + 1 == word.len())
 }
 
@@ -507,6 +512,11 @@ mod tests {
             ("sfii", 3, false, false),    // not of another word
             ("copiii", 4, true, false),   // not final
             ("copiii", 5, true, true),
+            ("gingiea", 5, false, false), // the ie and ea of an iea: written iė, whatever their cuts
+            ("gingiea", 6, false, false),
+            ("gingiea", 4, false, false), // gi: no spelling
+            ("ia", 1, false, true),       // at the start of the word
+            ("ea", 1, false, true),
         ];
         for (word, at, verb, expected) in cases {
             let w: Vec<char> = word.chars().collect();

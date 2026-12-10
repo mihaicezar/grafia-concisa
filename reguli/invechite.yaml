@@ -30,3 +30,8 @@ leme:
 
 # Lemele în -iare care nu sunt infinitive lungi (fiare: s.f. pl.; mobiliare: s.n.)
 iare_pastrate: [fiare, mobiliare]
+
+# Grupul iea e o grafie veche: se scrie iė, un i urmat de diftongul ia (gingiea → gingiė,
+# vieață → viėță, boiească → boiėscă). Lemele de aici au un iea care nu e grafia veche, și
+# îl păstrează în toate formele lor: un compus (șalvie + albă) și nume străine.
+iea_pastrate: [agathiea, carnegiea, fairrieanum, goldieana, hygiea, șalviealbă]

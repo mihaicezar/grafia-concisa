@@ -8,7 +8,7 @@ use std::fmt::Write;
 
 use grafia_concisa::build::{Fields, Record, Tables, build, reading_traced, readings, spelled_from};
 use grafia_concisa::rules::{
-    DIGRAPHS, Derivation, Derived, Pair, Source, concise_from_reference, convert_text, normalize, obsolete,
+    Derivation, Derived, Group, Pair, Source, concise_from_reference, convert_text, groups, normalize, obsolete,
     syllabifications, syllabify_traced,
 };
 
@@ -113,30 +113,28 @@ fn record(out: &mut String, f: &Fields, dex: bool, known: &HashSet<String>) {
         );
     }
 
+    let derived = Derived::new(&spelling.spelled, &readings[0].0);
+    let groups = groups(&derived, spelling.verb);
     if spelling.spelled != *lemma {
-        let derived = Derived::new(&spelling.spelled, &readings[0].0);
         let f = &derived.form;
-        // left to right, as the conversion scans: a diphthong takes both its letters (Diea: ie, not ea)
-        let mut rows = Vec::new();
-        let mut i = 0;
-        while i + 1 < f.len() {
-            if !DIGRAPHS.iter().any(|(d, _)| *d == [f[i], f[i + 1]]) {
-                i += 1;
-                continue;
-            }
-            let (cut, row) = derived.pair(i, spelling.verb);
-            rows.push(format!(
-                "      {}: {}, {}",
-                letters(f, i + 1),
-                result(cut),
-                derivation(row, &derived.lemma, i + 1, &pairs)
-            ));
-            i += if cut { 1 } else { 2 };
-        }
+        let rows: Vec<String> = groups
+            .iter()
+            .map(|group| match *group {
+                Group::Pair { at, cut, row } => format!(
+                    "      {}: {}, {}",
+                    letters(f, at + 1),
+                    result(cut),
+                    derivation(row, &derived.lemma, at + 1, &pairs)
+                ),
+                Group::Iea { kept, .. } => format!("      iea: {}", old_iea(kept)),
+            })
+            .collect();
         // a form with no pair to spell (bombeurile) has no derivation to show
         if !rows.is_empty() {
             let _ = writeln!(out, "    forma {}, din lemă:\n{}", spelling.spelled, rows.join("\n"));
         }
+    } else {
+        iea_lines(out, &groups);
     }
     let spelled: Vec<String> = readings
         .iter()
@@ -166,6 +164,7 @@ fn unknown(out: &mut String, word: &str, tables: &Tables, known: &HashSet<String
             origin_name(p.origin)
         );
     }
+    iea_lines(out, &groups(&Derived::new(word, &syllabified), false));
     let segments = convert_text(word, tables, true, false);
     let spelled: Vec<String> = segments
         .iter()
@@ -175,6 +174,23 @@ fn unknown(out: &mut String, word: &str, tables: &Tables, known: &HashSet<String
         })
         .collect();
     let _ = writeln!(out, "    grafia: {}", spelled.concat());
+}
+
+/// The old spelling iea, in Romanian: written iė, or kept in a word of `invechite.yaml: iea_pastrate`.
+fn old_iea(kept: bool) -> &'static str {
+    match kept {
+        true => "păstrat așa, de `invechite.yaml: iea_pastrate`",
+        false => "grafia veche iea, scrisă iė: un i și diftongul ia",
+    }
+}
+
+/// A line for each iea of a word's groups.
+fn iea_lines(out: &mut String, groups: &[Group]) {
+    for group in groups {
+        if let Group::Iea { kept, .. } = group {
+            let _ = writeln!(out, "    iea: {}", old_iea(*kept));
+        }
+    }
 }
 
 /// The word's spellings in the database: the default, the others, with the -eẹ/aẹ/oẹ rule, and
@@ -253,8 +269,11 @@ mod tests {
             Record::new(&["piei", "pia", "", "P"]),
             // an obsolete lemma
             Record::new(&["alineează", "alinea", "", "S", "V"]),
-            // overlapping digraphs: the diphthong ie takes its e, so ea is no pair
-            Record::new(&["tăiea", "tăia", "", "S", "V"]),
+            // the old iea, written iė: in a form, a headword and an unknown word; kept in a word of
+            // invechite.yaml: iea_pastrate
+            Record::new(&["boiească", "boiesc", "", "S", "", "D"]),
+            Record::new(&["gingiea", "gingiea", "", "S", "", "D"]),
+            Record::new(&["hygiea", "hygiea", "", "S"]),
             // a form with no pair of vowels to spell: no derivation
             Record::new(&["bombeurile", "bombeu", "", "P"]),
             // a name of ee.yaml: nume, whose genitive the build adds
@@ -271,7 +290,10 @@ mod tests {
                 "miază".into(),
                 "piei".into(),
                 "alineează".into(),
-                "tăiea".into(),
+                "boiească".into(),
+                "gingiea".into(),
+                "vieață".into(),
+                "hygiea".into(),
                 "bombeurile".into(),
                 "".into(), // nothing
                 "Andreei".into(),
@@ -363,15 +385,37 @@ alineează
     grafia: alineēză
   grafia implicită: alineēză
 
-tăiea
-  lema tăia, verb: https://dexonline.ro/definitie/tăia
+boiească
+  lema boiesc, DEX-MDA-DOOM: https://dexonline.ro/definitie/boiesc
     silabisirea din dexonline: —
-    silabisirea lemei: tăia (regulile)
-      ia: diftong, de `{pasi.yaml:ie, ia la început sau după vocală}` „ie, ia la început sau după vocală”
-    forma tăiea, din lemă:
-      ie: diftong, un i, înaintea unei vocale a lemei înlocuite: ca perechea ia a lemei, de `{pasi.yaml:ie, ia la început sau după vocală}` „ie, ia la început sau după vocală”
-    grafia: tăẹa
-  grafia implicită: tăẹa
+    silabisirea lemei: boiesc (regulile)
+      ie: diftong, de `{pasi.yaml:ie, ia la început sau după vocală}` „ie, ia la început sau după vocală”
+    forma boiească, din lemă:
+      iea: grafia veche iea, scrisă iė: un i și diftongul ia
+    grafia: boiėscă
+  grafia implicită: boiėscă
+
+gingiea
+  lema gingiea, DEX-MDA-DOOM: https://dexonline.ro/definitie/gingiea
+    silabisirea din dexonline: —
+    silabisirea lemei: gingiea (regulile)
+    iea: grafia veche iea, scrisă iė: un i și diftongul ia
+    grafia: gingiė
+  grafia implicită: gingiė
+
+vieață
+  nu e în datele dexonline: e un cuvânt necunoscut
+    silabisirea, din reguli: vieață
+    iea: grafia veche iea, scrisă iė: un i și diftongul ia
+    grafia: viėță
+
+hygiea
+  lema hygiea: https://dexonline.ro/definitie/hygiea
+    silabisirea din dexonline: —
+    silabisirea lemei: hygiea (regulile)
+    iea: păstrat așa, de `invechite.yaml: iea_pastrate`
+    grafia: hygiea
+  grafia implicită: hygiea
 
 bombeurile
   lema bombeu: https://dexonline.ro/definitie/bombeu
