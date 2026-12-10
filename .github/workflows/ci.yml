@@ -44,8 +44,9 @@ jobs:
         with:
           path: web/dist
 
-  # On a pull request: the words whose spelling it changes, against its base, in Romanian,
-  # in the job's summary and in one comment on the pull request, replaced on each push
+  # On a pull request: the words whose spelling it changes, against its base, and the lines of
+  # the report of the rules that change, in Romanian, in the job's summary and in one comment on
+  # the pull request, replaced on each push; the summary also holds the whole report
   diff:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -59,7 +60,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo xtask diff ${{ github.event.pull_request.base.sha }} --max 50
-      - run: cat data/snapshot/diff.md >> "$GITHUB_STEP_SUMMARY"
+      - run: cat data/snapshot/diff.md data/snapshot/after/raport.md >> "$GITHUB_STEP_SUMMARY"
       # a pull request from a fork gets the summary only: its token can't write
       - if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v8

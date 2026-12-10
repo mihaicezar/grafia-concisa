@@ -14,9 +14,8 @@ mod common;
 use std::collections::HashSet;
 use std::env;
 
-use grafia_concisa::rules::{
-    Entry as CoreEntry, Origin, Pair, Rule, STEPS, TABLES, Table, rule_pairs, step_name, syllabify_traced,
-};
+use grafia_concisa::build::reading_traced;
+use grafia_concisa::rules::{Entry as CoreEntry, Origin, Pair, Rule, STEPS, TABLES, Table, rule_pairs, step_name};
 use grafia_reguli::{CONTEXTS, Entry, Level, Message, PASI, Rules, Value, default_dir, load};
 
 /// The tests' known words, for the prefix step.
@@ -504,6 +503,9 @@ const TRACES: &[(&str, &str, &str)] = &[
     ("coastă", "", "2 diftong pasi.yaml:{pasi.yaml:nu e prefix}"), // not co- + astă
     ("preacurat", "", "3 diftong pasi.yaml:{pasi.yaml:restul}"), // prea + curat: no prefix
     ("preîncălzi", "", "3 hiat pasi.yaml:{pasi.yaml:prefix și un cuvânt cunoscut}"), // pre + încălzi: pre- is no prea-
+    // an obsolete lemma: its own syllabification, from invechite.yaml (build::reading_traced)
+    ("alinea", "", "5 hiat invechite.yaml:{invechite.yaml:a-li-ne-a}"),
+    ("rachiareasă", "", "5 hiat invechite.yaml:{invechite.yaml:ra-chi-a-rea-să}, 8 diftong invechite.yaml:{invechite.yaml:ra-chi-a-rea-să}"),
 ];
 
 #[test]
@@ -514,6 +516,7 @@ fn traces() {
         .iter()
         .map(|(w, _)| (format!("silabisiri.yaml:{}", w.text), w.line))
         .collect();
+    lines.extend((rules.leme.iter()).map(|o| (format!("invechite.yaml:{}", o.lema.text), o.lema.line)));
     for (file, entries) in &rules.tables {
         lines.extend(entries.iter().map(|e| (format!("{file}:{}", e.tipar[0].text), e.line)));
     }
@@ -525,6 +528,7 @@ fn traces() {
     );
     let origin = |o: Origin| match o {
         Origin::Explicit(line) => format!("silabisiri.yaml:{line}"),
+        Origin::Obsolete(line) => format!("invechite.yaml:{line}"),
         Origin::Dexonline => "dexonline".into(),
         Origin::Partial => "parțial".into(),
         Origin::Rule(Rule::Step(i)) => format!("{PASI}:{}", step_name(i).1),
@@ -532,7 +536,7 @@ fn traces() {
     };
     let mut failures = Vec::new();
     for (word, hyphenation, expected) in TRACES {
-        let (_, source, pairs) = syllabify_traced(word, hyphenation, &known(), false);
+        let (_, source, pairs) = reading_traced(word, hyphenation, false, &known());
         // by the rules alone, rule_pairs gives the same trace
         if source == grafia_concisa::rules::Source::Rules {
             assert_eq!(rule_pairs(word, &known(), false), pairs, "{word}");

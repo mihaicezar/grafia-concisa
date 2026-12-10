@@ -23,9 +23,10 @@ use indexmap::IndexMap;
 
 use crate::Dictionary;
 use crate::rules::{
-    AE_OE, CANDIDATE, EE_NOT_MASCULINE, EE_SPELLING, EURI, HIATUS_SUFFIX, NAMES, OBSOLETE, Row, Source, concise_ee,
-    concise_from_reference, concise_from_syllables, ee_final, found, iere_spelling, long_infinitive, normalize,
-    obsolete, revert_text, syllabifications, syllabify_all,
+    AE_OE, CANDIDATE, EE_NOT_MASCULINE, EE_SPELLING, EURI, HIATUS_SUFFIX, NAMES, OBSOLETE, OBSOLETE_LINES, Origin,
+    Pair, Row, Source, concise_ee, concise_from_reference, concise_from_syllables, dexonline_cuts, ee_final, found,
+    iere_spelling, is_vowel, long_infinitive, normalize, obsolete, revert_text, syllabifications, syllabify_all,
+    syllabify_traced,
 };
 
 /// A record: its fields as read (see the module documentation).
@@ -36,6 +37,112 @@ impl Record {
     pub fn new(fields: &[&str]) -> Record {
         Record(fields.iter().map(|f| f.to_string()).collect())
     }
+
+    /// Its fields, normalized; the flags in upper case. A syllabified headword is its own lemma.
+    pub fn fields(&self) -> Fields {
+        let fields = &self.0;
+        if fields.len() < 4 {
+            let hyphenation = clean(fields.first().map_or("", String::as_str));
+            let form = hyphenation.replace('-', "");
+            return Fields {
+                lemma: form.clone(),
+                form,
+                hyphenation,
+                number: String::new(),
+                flags: HashSet::new(),
+            };
+        }
+        Fields {
+            form: clean(&fields[0]),
+            lemma: clean(&fields[1]),
+            hyphenation: clean(&fields[2]),
+            number: clean(&fields[3]),
+            flags: fields[4..].iter().map(|x| clean(x).to_uppercase()).collect(),
+        }
+    }
+}
+
+/// The fields of a record (see the module documentation).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fields {
+    pub form: String,
+    pub lemma: String,
+    pub hyphenation: String,
+    pub number: String,
+    pub flags: HashSet<String>,
+}
+
+/// What a record's form is spelled from: the spelling to convert, and the lemma whose
+/// syllabification gives its cuts, with that lemma's hyphenation and verb flag.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Spelling {
+    /// the form, or the -iere spelling of a form of a long infinitive in -iare (apreciere)
+    pub spelled: String,
+    pub lemma: String,
+    pub hyphenation: String,
+    pub verb: bool,
+    /// a form of a long infinitive in -iare
+    pub long_infinitive: bool,
+}
+
+/// What the form of a record (`form`, `lemma`, its `hyphenation`, `verb`, and `feminine`: the
+/// flag F) is spelled from. A form of SYLLABIFICATIONS is its own lemma (Cezar's syllabification
+/// decides it, so the verb flag plays no role); a form of a long infinitive in -iare is spelled
+/// as its -iere form, from the -iere lemma (apreciare <- apreciere, a-pre-ci-e-re: only the first
+/// hyphenation variant is used, as in rules::dexonline_cuts).
+pub fn spelled_from(form: &str, lemma: &str, hyphenation: &str, verb: bool, feminine: bool) -> Spelling {
+    let mut spelling = Spelling {
+        spelled: form.to_string(),
+        lemma: lemma.to_string(),
+        hyphenation: hyphenation.to_string(),
+        verb,
+        long_infinitive: false,
+    };
+    if syllabifications(form).is_some() {
+        (spelling.lemma, spelling.hyphenation, spelling.verb) = (form.to_string(), String::new(), false);
+    } else if feminine && long_infinitive(lemma) {
+        let first = hyphenation.split(',').next().unwrap_or("").trim();
+        spelling.spelled = iere_spelling(form);
+        (spelling.lemma, spelling.hyphenation) = (iere_spelling(lemma), iere_spelling(first));
+        spelling.long_infinitive = true;
+    }
+    spelling
+}
+
+/// The readings of a lemma, the default first: an obsolete lemma's own syllabification
+/// (`invechite.yaml: leme`), which gives its spelling on the switch, otherwise those of
+/// `syllabify_all`.
+pub fn readings(lemma: &str, hyphenation: &str, verb: bool, known: &HashSet<String>) -> Vec<(String, Source)> {
+    match obsolete(lemma) {
+        Some((_, syllabified, _)) => vec![(syllabified.to_string(), Source::Manual)],
+        None => syllabify_all(lemma, hyphenation, known, verb),
+    }
+}
+
+/// The first reading of a lemma, as `readings` gives it, and what decided each of its pairs of
+/// vowels: for an obsolete lemma, its line in `invechite.yaml`; otherwise as `syllabify_traced`
+/// says.
+pub fn reading_traced(
+    lemma: &str,
+    hyphenation: &str,
+    verb: bool,
+    known: &HashSet<String>,
+) -> (String, Source, Vec<Pair>) {
+    let Some((place, syllabified, _)) = obsolete(lemma) else {
+        return syllabify_traced(lemma, hyphenation, known, verb);
+    };
+    let word: Vec<char> = lemma.chars().collect();
+    // a complete syllabification, with the lemma's letters (a loading check of invechite.yaml)
+    let (cuts, _, _) = dexonline_cuts(&word, syllabified).unwrap_or_default();
+    let pairs = (1..word.len())
+        .filter(|&b| is_vowel(word[b - 1]) && is_vowel(word[b]))
+        .map(|b| Pair {
+            at: b,
+            cut: cuts.contains(&b),
+            origin: Origin::Obsolete(OBSOLETE_LINES[place]),
+        })
+        .collect();
+    (syllabified.to_string(), Source::Manual, pairs)
 }
 
 /// The database: the tables of the spec's *Data* section.
@@ -89,7 +196,8 @@ static WORD_FULL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A[\p{L}\p{Nl}
 // Romanian alphabetical order: ă, â after a, î after i, ș after s, ț after t
 const RO_ALPHABET: &str = "aăâbcdefghiîjklmnopqrsștțuvwxyz";
 
-fn ro_order(word: &str) -> Vec<u32> {
+/// A sort key for Romanian alphabetical order: ă, â after a, î after i, ș after s, ț after t.
+pub fn ro_order(word: &str) -> Vec<u32> {
     word.chars()
         .map(|c| {
             RO_ALPHABET
@@ -211,22 +319,15 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
     let mut names: HashSet<String> = HashSet::new();
     let mut tables = Tables::default();
 
-    for Record(fields) in records {
+    for record in records {
         add(&mut stats, "read", 1);
-        let (form, lemma, hyph, number, flags) = if fields.len() < 4 {
-            let hyph = clean(fields.first().map_or("", String::as_str));
-            let form = hyph.replace('-', "");
-            (form.clone(), form, hyph, String::new(), HashSet::new())
-        } else {
-            let flags: HashSet<String> = fields[4..].iter().map(|x| clean(x).to_uppercase()).collect();
-            (
-                clean(&fields[0]),
-                clean(&fields[1]),
-                clean(&fields[2]),
-                clean(&fields[3]),
-                flags,
-            )
-        };
+        let Fields {
+            form,
+            lemma,
+            hyphenation: hyph,
+            number,
+            flags,
+        } = record.fields();
 
         if !found(&WORD_FULL, &form) || !found(&WORD_FULL, &lemma) {
             add(&mut stats, "invalid", 1);
@@ -270,25 +371,14 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
         }
 
         // the spelling to convert, and its lemma
-        let (mut spelled, mut reference) = (form.clone(), (lemma.clone(), hyph.clone(), verb));
-        let mut long_inf = false;
-        if syllabifications(&form).is_some() {
-            // Cezar's syllabification of the form decides; it is its own reference, so the verb flag plays no role
-            reference = (form.clone(), String::new(), false);
-        } else if flags.contains("F") && long_infinitive(&lemma) {
-            // apreciare -> apreciere; only the first hyphenation variant is used (rules::dexonline_cuts)
-            let first = hyph.split(',').next().unwrap_or("").trim();
-            spelled = iere_spelling(&form);
-            reference = (iere_spelling(&lemma), iere_spelling(first), verb);
-            long_inf = true;
+        let spelling = spelled_from(&form, &lemma, &hyph, verb, flags.contains("F"));
+        let (spelled, long_inf) = (spelling.spelled, spelling.long_infinitive);
+        let reference = (spelling.lemma, spelling.hyphenation, spelling.verb);
+        if long_inf {
             add(&mut stats, "long_infinitive", 1);
         }
         if !references.contains_key(&reference) {
-            // an obsolete lemma's own syllabification gives its spelling on the switch
-            let readings = match obsolete(&reference.0) {
-                Some((_, syllabified, _)) => vec![(syllabified.to_string(), Source::Manual)],
-                None => syllabify_all(&reference.0, &reference.1, known, verb),
-            };
+            let readings = readings(&reference.0, &reference.1, verb, known);
             add(&mut stats, &format!("lemma_{}", readings[0].1.name()), 1);
             references.insert(reference.clone(), readings);
         }
@@ -346,7 +436,11 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
         row.dex = row.dex || dex;
         // the form as read, before normalization: Nae, of a name (dexonline capitalizes the forms of
         // names), or lae
-        row.common = row.common || !fields.first().is_some_and(|f| f.trim().starts_with(char::is_uppercase));
+        row.common = row.common
+            || !record
+                .0
+                .first()
+                .is_some_and(|f| f.trim().starts_with(char::is_uppercase));
         if !row.lemmas.contains(&lemma) {
             row.lemmas.push(lemma.clone());
         }

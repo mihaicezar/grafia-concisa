@@ -7,12 +7,17 @@
 //!     against the commit BASE, in `data/snapshot/diff.md` (at most N rows per section);
 //!   - `reguli`: the checks of the rule files of `reguli/`: the loading checks
 //!     (`cargo run -p grafia-reguli`), then the rules checks of their examples
-//!     (`crates/core/tests/reguli.rs`).
+//!     (`crates/core/tests/reguli.rs`);
+//!   - `report`: the report of the fallback rules on the pinned export, in Romanian, in
+//!     `data/raport.md` (`grafia-pipeline report`);
+//!   - `explain WORD…`: what gives each word its spelling, on the pinned export, in Romanian
+//!     (`grafia-pipeline explain`).
 //!
 //! See README.md, *The data file* and *Updating dexonline*.
 mod diff;
 mod export;
 
+use std::ffi::OsStr;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -24,7 +29,7 @@ use flate2::write::GzEncoder;
 use grafia_concisa::{DataFile, RULES_HASH};
 use wasm_bindgen_cli_support::Bindgen;
 
-const USAGE: &str = "usage: cargo xtask web | data | pin [DIR] | diff BASE [--max N] | reguli";
+const USAGE: &str = "usage: cargo xtask web | data | pin [DIR] | diff BASE [--max N] | reguli | report | explain WORD…";
 
 fn main() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -40,8 +45,47 @@ fn main() -> Result<()> {
         ["diff", base] => diff::diff(root, base, usize::MAX),
         ["diff", base, "--max", max] => diff::diff(root, base, max.parse().context(USAGE)?),
         ["reguli"] => reguli(root),
+        ["report"] => {
+            let export = export::fetch(root, &export::Lock::read(root)?)?;
+            let out = root.join("data").join("raport.md");
+            pipeline(
+                root,
+                root,
+                &[
+                    OsStr::new("report"),
+                    "--export".as_ref(),
+                    export.as_os_str(),
+                    "--out".as_ref(),
+                    out.as_os_str(),
+                ],
+            )
+        }
+        ["explain", ref words @ ..] if !words.is_empty() => {
+            let export = export::fetch(root, &export::Lock::read(root)?)?;
+            let mut args = vec![OsStr::new("explain"), "--export".as_ref(), export.as_os_str()];
+            args.extend(words.iter().map(OsStr::new));
+            pipeline(root, root, &args)
+        }
         _ => bail!(USAGE),
     }
+}
+
+/// Runs `grafia-pipeline` of the workspace at `tree` (the working tree, or a worktree of
+/// another commit), in release, with `args`. The target directory is shared.
+fn pipeline(root: &Path, tree: &Path, args: &[&OsStr]) -> Result<()> {
+    let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let target = env::var_os("CARGO_TARGET_DIR").map_or_else(|| root.join("target"), PathBuf::from);
+    let status = Command::new(cargo)
+        .current_dir(root)
+        .env("CARGO_TARGET_DIR", target)
+        .args(["run", "-q", "--release", "--manifest-path"])
+        .arg(tree.join("Cargo.toml"))
+        .args(["-p", "grafia-pipeline", "--"])
+        .args(args)
+        .status()
+        .context("running cargo")?;
+    ensure!(status.success(), "grafia-pipeline failed");
+    Ok(())
 }
 
 /// The checks of the rule files of `reguli/`: the loading checks, which print their messages

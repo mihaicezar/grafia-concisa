@@ -54,6 +54,8 @@ cargo test -p grafia-wasm --target wasm32-unknown-unknown   # WASM tests, under 
 cargo xtask web                                             # build the web app into web/dist/
 npx serve web/dist                                          # serve it on http://localhost:3000
 cargo xtask diff main                                       # the words whose output changes against main
+cargo xtask report                                          # the report of the rules, in data/raport.md
+cargo xtask explain fierului                                # what gives a word its spelling, rule by rule
 cargo run --release -p grafia-pipeline -- seed              # small dev data file, data/grafia.dat (no MariaDB)
 ```
 
@@ -143,9 +145,16 @@ How these are turned into spellings is in the spec. The records are read in a fi
 
 `cargo xtask diff BASE` lists, in Romanian, the words whose output the working tree changes against the commit BASE (`main`, for a branch):
 - it writes the snapshots of BASE, in a worktree (`target/diff-base`), and of the working tree into `data/snapshot/before` and `data/snapshot/after`, on the pinned export, or each on its own export when `dexonline.lock` changed;
-- it writes `data/snapshot/diff.md`: the forms whose default spelling, alternatives, -eẹ/aẹ/oẹ spelling or current form changed, the forms added or removed, then the rows of the snapshot's other files that changed. `--max N` keeps at most N rows per section.
+- it writes `data/snapshot/diff.md`: the forms whose default spelling, alternatives, -eẹ/aẹ/oẹ spelling or current form changed, the forms added or removed, then the rows of the snapshot's other files that changed. `--max N` keeps at most N rows per section;
+- it also writes the report of the rules (below) of BASE and of the working tree, `raport.md` beside each snapshot, and ends `diff.md` with the report's lines that changed, under their headings. A line whose rules only moved, `pasi.yaml:156` become `pasi.yaml:157` after a comment, has not changed. A BASE from before the report has none: the report is then new.
 
-On a pull request, CI runs it against the base branch with `--max 50`, and posts `diff.md` in the job's summary and in one comment on the pull request, replaced on each push. A pull request from a fork gets the summary only, since its token can't write.
+On a pull request, CI runs it against the base branch with `--max 50`, and posts `diff.md` in the job's summary and in one comment on the pull request, replaced on each push; the summary also holds the whole report. A pull request from a fork gets the summary only, since its token can't write.
+
+### The report of the rules, and the explanation of a word
+
+`cargo xtask report` writes `data/raport.md`, in Romanian, from the pinned export (`grafia-pipeline report --export DIR`). For each step of `reguli/pasi.yaml` and each entry of its tables, named by its file and line, it counts the lemmas whose pairs it decides in the conversion, and compares the rules alone (with no explicit syllabification and no dexonline) with dexonline's syllabification wherever that covers the pair. It counts only the pairs whose cut can change a spelling: ie, ia, ea and oa, and the final ii of a verb, whose forms keep its cut. It lists the disagreements, those of DEX-MDA-DOOM lemmas first, and the DEX-MDA-DOOM lemmas that dexonline syllabifies as the rule does, the candidates for `reper_dex`; at most 10 lemmas per line.
+
+`cargo xtask explain WORD…` prints, in Romanian, for each record of each word: its lemma, the lemma's dexonline syllabification and a link to its dexonline page, what decided each pair of vowels of the lemma (a line of `silabisiri.yaml` or `invechite.yaml`, dexonline, or a step or an entry, by its file and line), the row of the derivation that gives each pair of the form from the lemma's, and its spelling; then the word's spellings in the database, the default first. A word missing from the data is explained as an unknown word. It builds the database first, so it takes about 20 seconds.
 
 ## Updating dexonline
 

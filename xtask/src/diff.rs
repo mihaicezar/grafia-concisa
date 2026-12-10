@@ -3,6 +3,9 @@
 //! (`crates/core/examples/snapshot.rs`) into `data/snapshot/before` and `after`, BASE's
 //! in a worktree and on BASE's export, then lists what changed, in Romanian, in
 //! `data/snapshot/diff.md` (the snapshot-diff skill; CI comments it on pull requests).
+//! It also writes the report of the rules of both (`grafia-pipeline report`) as `raport.md` in
+//! `before` and `after`, and lists its lines that changed; BASE has none before the report
+//! existed.
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fmt::Write;
@@ -134,7 +137,12 @@ pub fn diff(root: &Path, base: &str, max: usize) -> Result<()> {
             commit.as_ref(),
         ],
     )?;
-    let written = write_snapshot(root, &worktree, &before_export, &before);
+    let written = write_snapshot(root, &worktree, &before_export, &before).and_then(|()| {
+        match worktree.join("crates/pipeline/src/report.rs").exists() {
+            true => write_report(root, &worktree, &before_export, &before),
+            false => Ok(()),
+        }
+    });
     git(
         root,
         [
@@ -146,8 +154,14 @@ pub fn diff(root: &Path, base: &str, max: usize) -> Result<()> {
     )?;
     written.with_context(|| format!("the snapshot of {base}"))?;
     write_snapshot(root, root, &after_export, &after).context("the snapshot of the working tree")?;
+    write_report(root, root, &after_export, &after).context("the report of the working tree")?;
 
-    let (body, counts) = report(&before, &after, max)?;
+    let (body, mut counts) = report(&before, &after, max)?;
+    let unchanged = counts.is_empty();
+    let (section, changed) = report_changes(&before, &after)?;
+    if changed > 0 {
+        counts.push((REPORT.to_string(), changed));
+    }
     let exports = match base_lock == lock {
         true => format!("pe exportul dexonline `{}`", lock.name()?),
         false => format!("pe exporturile dexonline `{}` → `{}`", base_lock.name()?, lock.name()?),
@@ -155,10 +169,15 @@ pub fn diff(root: &Path, base: &str, max: usize) -> Result<()> {
     let mut text = format!(
         "## Ce se schimbă\n\nGrafiile tuturor formelor din baza de date, față de `{base}` (`{commit}`), {exports}.\n\n"
     );
-    if counts.is_empty() {
-        text += "**Nicio schimbare**: fiecare formă are aceleași grafii, și nimic altceva nu diferă.\n";
+    match (unchanged, changed) {
+        (true, 0) => text += "**Nicio schimbare**: fiecare formă are aceleași grafii, și nimic altceva nu diferă.\n\n",
+        (true, _) => {
+            text += "**Nicio schimbare de grafie**: fiecare formă are aceleași grafii, și nimic altceva nu diferă, în afară de raportul regulilor.\n\n"
+        }
+        _ => {}
     }
     text += &body;
+    text += &section;
     let path = snapshot.join("diff.md");
     fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
 
@@ -188,6 +207,112 @@ fn write_snapshot(root: &Path, tree: &Path, export: &Path, out: &Path) -> Result
         .context("running cargo")?;
     ensure!(status.success(), "the snapshot example failed");
     Ok(())
+}
+
+/// Runs the report of the workspace at `tree` on `export`, into `out/raport.md`.
+fn write_report(root: &Path, tree: &Path, export: &Path, out: &Path) -> Result<()> {
+    let file = out.join("raport.md");
+    let args = [
+        OsStr::new("report"),
+        "--export".as_ref(),
+        export.as_os_str(),
+        "--out".as_ref(),
+        file.as_os_str(),
+    ];
+    crate::pipeline(root, tree, &args)
+}
+
+const REPORT: &str = "Raportul regulilor";
+
+/// The section of the report's lines that changed, as a diff, under the heading of each; and the
+/// number of lines that changed (all of them, when BASE has no report).
+fn report_changes(before: &Path, after: &Path) -> Result<(String, usize)> {
+    let read = |path: &Path| fs::read_to_string(path).with_context(|| format!("reading {}", path.display()));
+    let new = read(&after.join("raport.md"))?;
+    let mut out = String::from("## Ce se schimbă în raportul regulilor\n\n");
+    let old_path = before.join("raport.md");
+    if !old_path.exists() {
+        out += "Raportul e nou: baza nu are unul. E întreg în rezumatul rulării.\n";
+        return Ok((out, new.lines().count()));
+    }
+    let old = read(&old_path)?;
+    let (old, new): (Vec<&str>, Vec<&str>) = (old.lines().collect(), new.lines().collect());
+    let lines = changes(&old, &new);
+    if lines.iter().all(|(sign, _)| *sign == ' ') {
+        out += "Nicio schimbare.\n";
+        return Ok((out, 0));
+    }
+    // each changed line, after the heading it falls under, once
+    let (mut heading, mut shown, mut changed) = (None, None, 0);
+    out += "```diff\n";
+    for (sign, line) in lines {
+        if sign == ' ' {
+            if line.starts_with('#') {
+                heading = Some(line);
+            }
+            continue;
+        }
+        if line.starts_with('#') {
+            // a changed heading is its own: the lines after it fall under it
+            (heading, shown) = (Some(line), Some(line));
+        } else if let Some(h) = heading
+            && shown != Some(h)
+        {
+            let _ = writeln!(out, "  {h}");
+            shown = Some(h);
+        }
+        let _ = writeln!(out, "{sign} {line}");
+        changed += 1;
+    }
+    out += "```\n";
+    Ok((out, changed))
+}
+
+/// `old` and `new` line by line: each line of their longest common subsequence (' ', as in
+/// `new`), and the others, removed ('-') or added ('+'), in order. Lines that differ only in the
+/// line numbers of the rules (`pasi.yaml:156`) are the same: a comment added to a rule file moves
+/// the lines below it, and changes no rule.
+fn changes<'a>(old: &[&'a str], new: &[&'a str]) -> Vec<(char, &'a str)> {
+    let (a, b): (Vec<String>, Vec<String>) = (
+        old.iter().map(|l| without_lines(l)).collect(),
+        new.iter().map(|l| without_lines(l)).collect(),
+    );
+    // common[i][j]: the length of the longest common subsequence of old[i..] and new[j..]
+    let mut common = vec![vec![0usize; new.len() + 1]; old.len() + 1];
+    for i in (0..old.len()).rev() {
+        for j in (0..new.len()).rev() {
+            common[i][j] = match a[i] == b[j] {
+                true => common[i + 1][j + 1] + 1,
+                false => common[i + 1][j].max(common[i][j + 1]),
+            };
+        }
+    }
+    let (mut i, mut j, mut out) = (0, 0, Vec::new());
+    while i < old.len() || j < new.len() {
+        if i < old.len() && j < new.len() && a[i] == b[j] {
+            out.push((' ', new[j]));
+            (i, j) = (i + 1, j + 1);
+        } else if j == new.len() || (i < old.len() && common[i + 1][j] >= common[i][j + 1]) {
+            out.push(('-', old[i]));
+            i += 1;
+        } else {
+            out.push(('+', new[j]));
+            j += 1;
+        }
+    }
+    out
+}
+
+/// `line` without the line numbers of the rules: `pasi.yaml:156` → `pasi.yaml:`.
+fn without_lines(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    while let Some(at) = rest.find(".yaml:") {
+        let end = at + ".yaml:".len();
+        out += &rest[..end];
+        rest = rest[end..].trim_start_matches(|c: char| c.is_ascii_digit());
+    }
+    out + rest
 }
 
 /// Runs git in `root`; returns its output, trimmed.
@@ -325,6 +450,89 @@ mod tests {
                 "119 forme",
                 "120 de forme"
             ]
+        );
+    }
+
+    #[test]
+    fn line_changes() {
+        // (old, new, the changes as signs and lines)
+        let cases: [(&str, &str, &str); 14] = [
+            ("a b c", "a b c", " a  b  c"),
+            ("a b c", "a x c", " a -b +x  c"),
+            ("a b", "a b c", " a  b +c"),
+            ("a b c", "a b", " a  b -c"),
+            ("a b c", "b c", "-a  b  c"),
+            ("", "a", "+a"),
+            // the longest common subsequence, not the first match
+            ("x a b c", "a b c x", "-x  a  b  c +x"),
+            ("a b c x", "x a b c", "+x  a  b  c -x"),
+            ("a x b y c", "a b z c y", " a -x  b -y +z  c +y"),
+            ("a a", "b a a", "+b  a  a"),
+            ("a a", "b a", "-a +b  a"),
+            ("a b a", "c a", "-a -b +c  a"),
+            // the line numbers of the rules don't count: the line is shown as it is now
+            ("p.yaml:1 q.yaml:2", "p.yaml:5 q.yaml:2", " p.yaml:5  q.yaml:2"),
+            ("p.yaml:1", "p.yaml:1x", "-p.yaml:1 +p.yaml:1x"),
+        ];
+        for (old, new, expected) in cases {
+            let (old, new): (Vec<&str>, Vec<&str>) =
+                (old.split_whitespace().collect(), new.split_whitespace().collect());
+            let got: Vec<String> = changes(&old, &new).iter().map(|(s, l)| format!("{s}{l}")).collect();
+            assert_eq!(got.join(" "), expected, "{old:?} → {new:?}");
+        }
+    }
+
+    #[test]
+    fn rule_lines() {
+        let cases = [
+            ("| `pasi.yaml:156` „ie” | 3 |", "| `pasi.yaml:` „ie” | 3 |"),
+            (
+                "`hiat-ea.yaml:27` `eat` (1): `miază` (mi-a-ză; silabisiri.yaml:29)",
+                "`hiat-ea.yaml:` `eat` (1): `miază` (mi-a-ză; silabisiri.yaml:)",
+            ),
+            ("no rule", "no rule"),
+            ("a.yaml:x", "a.yaml:x"),
+        ];
+        for (line, expected) in cases {
+            assert_eq!(without_lines(line), expected);
+        }
+    }
+
+    #[test]
+    fn report_lines() {
+        let dir = env::temp_dir().join(format!("xtask-report-{}", std::process::id()));
+        let (before, after) = (dir.join("before"), dir.join("after"));
+        fs::create_dir_all(&before).unwrap();
+        fs::create_dir_all(&after).unwrap();
+        let report = "# Raportul regulilor\n\n## Regulile\n\n| a | 1 |\n| b | 2 |\n\n## Dezacordurile\n\n- x\n";
+        fs::write(after.join("raport.md"), report).unwrap();
+        // BASE has no report: it is new, and every line counts
+        let (text, n) = report_changes(&before, &after).unwrap();
+        assert!(text.contains("Raportul e nou"));
+        assert_eq!(n, 10);
+        fs::write(before.join("raport.md"), report).unwrap();
+        let (text, n) = report_changes(&before, &after).unwrap();
+        assert_eq!(n, 0);
+        assert!(text.ends_with("\n\nNicio schimbare.\n"), "{text}");
+        // a changed line under its heading, the heading once
+        fs::write(before.join("raport.md"), report.replace("| b | 2 |", "| b | 3 |")).unwrap();
+        let (text, n) = report_changes(&before, &after).unwrap();
+        assert_eq!(n, 2);
+        assert!(
+            text.ends_with("```diff\n  ## Regulile\n- | b | 3 |\n+ | b | 2 |\n```\n"),
+            "{text}"
+        );
+        // a changed heading, and a line under it: not under the heading before it
+        let old = report
+            .replace("## Dezacordurile", "## Dezacorduri")
+            .replace("- x", "- y");
+        fs::write(before.join("raport.md"), old).unwrap();
+        let (text, n) = report_changes(&before, &after).unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(n, 4);
+        assert!(
+            text.ends_with("```diff\n- ## Dezacorduri\n+ ## Dezacordurile\n- - y\n+ - x\n```\n"),
+            "{text}"
         );
     }
 

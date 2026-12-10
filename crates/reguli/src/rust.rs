@@ -93,7 +93,8 @@ fn entry(e: &crate::Entry) -> String {
 }
 
 /// The lines of the rules, for the trace of the core's `syllabify_traced`, as Rust code:
-/// `SYLLABIFICATION_LINES`, the line of each word of `SYLLABIFICATIONS`; `TABLES`, the tables;
+/// `SYLLABIFICATION_LINES`, the line of each word of `SYLLABIFICATIONS`; `OBSOLETE_LINES`, the
+/// line of each lemma of `OBSOLETE`; `TABLES`, the tables;
 /// `ENTRY_LINES`, the line of each entry of each of them; and `STEP_NAMES` and `STEP_LINES`, the
 /// name and the line of each step of `STEPS`. `RULES_HASH` doesn't hash it.
 pub fn meta(rules: &Rules) -> String {
@@ -106,6 +107,8 @@ pub fn meta(rules: &Rules) -> String {
         "pub const SYLLABIFICATION_LINES: &[usize] = &[{}];",
         lines.join(", ")
     );
+    let lines: Vec<String> = rules.leme.iter().map(|o| o.lema.line.to_string()).collect();
+    let _ = writeln!(out, "pub const OBSOLETE_LINES: &[usize] = &[{}];", lines.join(", "));
     let tables: Vec<String> = TABLES.iter().map(|t| format!("&{}", t.constant)).collect();
     let n = TABLES.len();
     let _ = writeln!(out, "pub static TABLES: [&Table; {n}] = [{}];", tables.join(", "));

@@ -25,35 +25,14 @@ use super::*;
 /// -ască of an i-i verb -> -ėscă (sfiască <- sfi-i, like sfiesc), -ască/-asca
 /// of an i-esc adjective -> -ėscă/-ėsca (fiască, fiasca <- fi-esc, like fiesc).
 pub fn concise_from_reference(form: &str, reference: &str, verb: bool) -> String {
-    let lemma: Vec<char> = reference.chars().filter(|&c| c != '-').collect();
-    let f = chars(form);
-    let parts: Vec<&str> = reference.split('-').collect();
-    let (mut cuts, mut k) = (HashSet::new(), 0);
-    for part in &parts[..parts.len() - 1] {
-        k += part.chars().count();
-        cuts.insert(k);
-    }
-    let mut p = 0;
-    while p < f.len().min(lemma.len()) && f[p] == lemma[p] {
-        p += 1;
-    }
-
-    let hiatus = |i: usize| {
-        if i + 1 < p {
-            return cuts.contains(&(i + 1));
-        }
-        if i + 1 == p && p < lemma.len() && is_vowel(lemma[p]) && f[i] == 'i' {
-            return cuts.contains(&p) || lemma[p - 1..] == ['i', 'u'];
-        }
-        // știa, știam <- ști; not locuia <- lo-cu-i
-        verb && i + 1 == p && p == lemma.len() && f[i] == 'i' && p >= 2 && !is_vowel(lemma[p - 2])
-    };
+    let derived = Derived::new(form, reference);
+    let (f, lemma) = (&derived.form, &derived.lemma);
 
     let mut out = Vec::with_capacity(f.len());
     let mut i = 0;
     while i < f.len() {
         match f.get(i + 1).and_then(|&next| digraph(f[i], next)) {
-            Some(c) if !hiatus(i) => {
+            Some(c) if !derived.pair(i, verb).0 => {
                 out.push(c);
                 i += 2;
             }
@@ -63,7 +42,7 @@ pub fn concise_from_reference(form: &str, reference: &str, verb: bool) -> String
             }
         }
     }
-    let lemma = text(&lemma);
+    let lemma = text(lemma);
     if reference.ends_with("i-a") && form == lemma.clone() + "ză" {
         return drop_last(&out, 3) + "ėză";
     }
@@ -75,6 +54,75 @@ pub fn concise_from_reference(form: &str, reference: &str, verb: bool) -> String
         return drop_last(&out, 4) + "ė" + &text(&f[f.len() - 3..]);
     }
     text(&out)
+}
+
+/// The row of the derivation table (the spec's *Syllabification source*) that decides whether a
+/// pair of vowels of a form is cut, from its lemma's syllabification.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Derivation {
+    /// both letters in the prefix shared with the lemma: the lemma's cut
+    Shared,
+    /// an i, and the lemma's next vowel replaced at the same place: the lemma's cut
+    Replaced,
+    /// the final u of an -iu lemma replaced: a hiatus
+    ReplacedU,
+    /// an ending appended after the final i of a verb in consonant + i: a hiatus
+    AfterVerbI,
+    /// an appended ending, a stem alternation, or o/e before a replaced vowel: a diphthong
+    Other,
+}
+
+/// A form, and the lemma it is derived from: the lemma's letters and cuts, and the length of the
+/// prefix they share.
+pub struct Derived {
+    pub form: Vec<char>,
+    pub lemma: Vec<char>,
+    cuts: HashSet<usize>,
+    shared: usize,
+}
+
+impl Derived {
+    /// `form` and its syllabified lemma, `reference`. Both normalized.
+    pub fn new(form: &str, reference: &str) -> Derived {
+        let lemma: Vec<char> = reference.chars().filter(|&c| c != '-').collect();
+        let form = chars(form);
+        let parts: Vec<&str> = reference.split('-').collect();
+        let (mut cuts, mut k) = (HashSet::new(), 0);
+        for part in &parts[..parts.len() - 1] {
+            k += part.chars().count();
+            cuts.insert(k);
+        }
+        let mut shared = 0;
+        while shared < form.len().min(lemma.len()) && form[shared] == lemma[shared] {
+            shared += 1;
+        }
+        Derived {
+            form,
+            lemma,
+            cuts,
+            shared,
+        }
+    }
+
+    /// Whether the pair form[i], form[i+1] is cut (a hiatus), and the row that decides it. For
+    /// the rows Shared and Replaced, the lemma's pair is the one before the same index, i+1.
+    pub fn pair(&self, i: usize, verb: bool) -> (bool, Derivation) {
+        let (f, lemma, p) = (&self.form, &self.lemma, self.shared);
+        if i + 1 < p {
+            return (self.cuts.contains(&(i + 1)), Derivation::Shared);
+        }
+        if i + 1 == p && p < lemma.len() && is_vowel(lemma[p]) && f[i] == 'i' {
+            if lemma[p - 1..] == ['i', 'u'] {
+                return (true, Derivation::ReplacedU);
+            }
+            return (self.cuts.contains(&p), Derivation::Replaced);
+        }
+        // știa, știam <- ști; not locuia <- lo-cu-i
+        if verb && i + 1 == p && p == lemma.len() && f[i] == 'i' && p >= 2 && !is_vowel(lemma[p - 2]) {
+            return (true, Derivation::AfterVerbI);
+        }
+        (false, Derivation::Other)
+    }
 }
 
 pub(super) fn digraph(a: char, b: char) -> Option<char> {
