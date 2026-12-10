@@ -2,14 +2,15 @@
 //! step of `pasi.yaml` and each entry of its tables, it counts the lemmas whose pairs of vowels the
 //! rule decides in the conversion, and compares the rules alone (`rule_pairs`: no explicit
 //! syllabification, no dexonline) with dexonline's syllabification, pair by pair, where it covers
-//! the pair: the disagreements, and the DEX-MDA-DOOM lemmas that agree, candidates for `reper_dex`.
+//! the pair: the disagreements, and the DEX-MDA-DOOM lemmas that agree, candidates for `reper_dex`;
+//! and likewise with the lemma's pronunciation note of DEX '98 or DEX '96 (`dex-pronuntie.tsv`).
 //! It reads only the export, so CI runs it with no MariaDB.
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write;
 
 use grafia_concisa::build::{Fields, Record, iere_lemma, reading_traced, ro_order};
 use grafia_concisa::rules::{
-    DIGRAPHS, Origin, Rule, STEPS, SYLLABIFICATION_LINES, SYLLABIFICATIONS, Table, dexonline_cuts, rule_pairs,
+    DIGRAPHS, Origin, Pair, Rule, STEPS, SYLLABIFICATION_LINES, SYLLABIFICATIONS, Table, dexonline_cuts, rule_pairs,
     step_name,
 };
 
@@ -124,23 +125,77 @@ impl Listed {
     }
 }
 
+/// How a rule, alone, compares with a source of syllabifications: dexonline's, or DEX '98/'96's notes.
+#[derive(Default)]
+struct Comparison {
+    /// the lemmas where it decides alone a pair that the source covers
+    compared: BTreeSet<String>,
+    /// the pairs where the source cuts otherwise: (the pair, DEX-MDA-DOOM, the lemma)
+    disagreements: Vec<(String, bool, Listed)>,
+}
+
+impl Comparison {
+    /// Counts the pair of `word` before `at`, where the source agrees or not.
+    fn add(&mut self, word: &[char], at: usize, agrees: bool, dex: bool, listed: &Listed) {
+        self.compared.insert(listed.lemma.clone());
+        if agrees {
+            return;
+        }
+        // once per pair and lemma, though its records may differ in the verb flag
+        let letters: String = word[at - 1..=at].iter().collect();
+        match (self.disagreements.iter_mut()).find(|(p, _, l)| *p == letters && l == listed) {
+            Some((_, d, _)) => *d = *d || dex,
+            None => self.disagreements.push((letters, dex, listed.clone())),
+        }
+    }
+}
+
 /// What the report says of one rule.
 #[derive(Default)]
 struct Tally {
     /// the lemmas where it decides a pair in the conversion, and those of them that are DEX-MDA-DOOM
     decided: BTreeSet<String>,
     decided_dex: BTreeSet<String>,
-    /// the lemmas where it decides alone a pair that dexonline's syllabification covers
-    compared: BTreeSet<String>,
-    /// the pairs where dexonline cuts otherwise: (the pair, DEX-MDA-DOOM, the lemma)
-    disagreements: Vec<(String, bool, Listed)>,
+    /// how it compares with dexonline's syllabifications, and with DEX '98/'96's notes
+    dexonline: Comparison,
+    dex98: Comparison,
     /// the DEX-MDA-DOOM lemmas where dexonline cuts the pair as it does: (complete, the lemma)
     candidates: Vec<(bool, Listed)>,
 }
 
-/// The report, in Markdown: from the export's records, its known words (for the prefix step) and
-/// the date of its data.
-pub fn report(records: impl IntoIterator<Item = Record>, known: &HashSet<String>, date: &str) -> String {
+/// The pairs that the rules alone decide (`pairs`, as `rule_pairs` gives them) within the span of
+/// `syllabification`, each with whether it cuts them the same, and whether it is complete; None if
+/// it doesn't fit the word (a foreign pronunciation, a stress mark: bleu `blö`).
+fn against<'a>(
+    word: &[char],
+    syllabification: &str,
+    pairs: &'a [Pair],
+    verb: bool,
+) -> Option<(bool, Vec<(&'a Pair, bool)>)> {
+    let (cuts, lo, hi) = dexonline_cuts(word, syllabification)?;
+    let compared = (pairs.iter())
+        .filter(|p| (lo..=hi).contains(&p.at) && counted(word, p.at, verb))
+        .map(|p| (p, cuts.contains(&p.at) == p.cut))
+        .collect();
+    Some((lo <= 1 && hi + 1 >= word.len(), compared))
+}
+
+/// The rule that decided a pair of `rule_pairs`.
+fn rule_of(pair: &Pair) -> Rule {
+    match pair.origin {
+        Origin::Rule(rule) => rule,
+        _ => unreachable!("rule_pairs decides by the rules alone"),
+    }
+}
+
+/// The report, in Markdown: from the export's records, its known words (for the prefix step), the
+/// pronunciation notes of DEX '98/'96 by headword, and the date of its data.
+pub fn report(
+    records: impl IntoIterator<Item = Record>,
+    known: &HashSet<String>,
+    notes: &HashMap<String, String>,
+    date: &str,
+) -> String {
     // each lemma, as the build syllabifies it (a long infinitive in -iare as its -iere form), with
     // its hyphenation and verb flag -> DEX-MDA-DOOM
     let mut lemmas: BTreeMap<(String, String, bool), bool> = BTreeMap::new();
@@ -171,36 +226,37 @@ pub fn report(records: impl IntoIterator<Item = Record>, known: &HashSet<String>
                 }
             }
         }
-        let Some((cuts, lo, hi)) = dexonline_cuts(&word, hyphenation) else {
+        // most lemmas have neither a dexonline syllabification nor a note: nothing to compare
+        let note = notes.get(lemma);
+        if hyphenation.is_empty() && note.is_none() {
             continue;
-        };
-        let listed = Listed {
+        }
+        let alone = rule_pairs(lemma, known, *verb);
+        let explicit = (SYLLABIFICATIONS.iter())
+            .position(|(w, _)| w == lemma)
+            .map(|i| SYLLABIFICATION_LINES[i]);
+        let listed = |syllabification: &str| Listed {
             lemma: lemma.clone(),
-            hyphenation: hyphenation.split(',').next().unwrap_or("").trim().to_string(),
-            explicit: SYLLABIFICATIONS
-                .iter()
-                .position(|(w, _)| w == lemma)
-                .map(|i| SYLLABIFICATION_LINES[i]),
+            hyphenation: syllabification.split(',').next().unwrap_or("").trim().to_string(),
+            explicit,
         };
-        let complete = lo <= 1 && hi + 1 >= word.len();
-        for pair in rule_pairs(lemma, known, *verb) {
-            if !(lo..=hi).contains(&pair.at) || !counted(&word, pair.at, *verb) {
-                continue;
-            }
-            let Origin::Rule(rule) = pair.origin else {
-                unreachable!("rule_pairs decides by the rules alone")
-            };
-            let tally = tallies.entry(key(rule)).or_default();
-            tally.compared.insert(lemma.clone());
-            if cuts.contains(&pair.at) != pair.cut {
-                // once per pair and lemma, though its records may differ in the verb flag
-                let letters: String = word[pair.at - 1..=pair.at].iter().collect();
-                match (tally.disagreements.iter_mut()).find(|(p, _, l)| *p == letters && *l == listed) {
-                    Some((_, d, _)) => *d = *d || dex,
-                    None => tally.disagreements.push((letters, dex, listed.clone())),
+        if let Some((complete, compared)) = against(&word, hyphenation, &alone, *verb) {
+            let listed = listed(hyphenation);
+            for (pair, agrees) in compared {
+                let tally = tallies.entry(key(rule_of(pair))).or_default();
+                tally.dexonline.add(&word, pair.at, agrees, dex, &listed);
+                if agrees && dex && !tally.candidates.iter().any(|(_, l)| *l == listed) {
+                    tally.candidates.push((complete, listed.clone()));
                 }
-            } else if dex && !tally.candidates.iter().any(|(_, l)| *l == listed) {
-                tally.candidates.push((complete, listed.clone()));
+            }
+        }
+        if let Some(note) = note
+            && let Some((_, compared)) = against(&word, note, &alone, *verb)
+        {
+            let listed = listed(note);
+            for (pair, agrees) in compared {
+                let tally = tallies.entry(key(rule_of(pair))).or_default();
+                tally.dex98.add(&word, pair.at, agrees, dex, &listed);
             }
         }
     }
@@ -221,18 +277,19 @@ fn render(tallies: &BTreeMap<Key, Tally>, date: &str) -> String {
         out,
         "# Raportul regulilor
 
-Regulile de rezervă din `reguli/pasi.yaml` și tabelele lui, pe datele dexonline {date}, comparate cu silabisirile din dexonline, care sunt ale DOOM. Un pas e numit după rândul și numele lui, o intrare a unui tabel după rândul și tiparele ei.
+Regulile de rezervă din `reguli/pasi.yaml` și tabelele lui, pe datele dexonline {date}, comparate cu silabisirile din dexonline, care sunt ale DOOM, și cu notele de pronunție din DEX '98, sau din DEX '96 unde DEX '98 n-are una. Un pas e numit după rândul și numele lui, o intrare a unui tabel după rândul și tiparele ei.
 
 Se numără lemele, și în ele doar perechile de vocale care pot schimba o grafie: ie, ia, ea și oa, și ii la sfârșitul unui verb, a cărui despărțire o păstrează formele lui (*sfii*: *sfiește*, *priască*). Coloanele:
 - **Decise**: lemele în care regula decide o pereche în conversie, acolo unde n-o decid nici `silabisiri.yaml`, nici dexonline;
 - **Comparate**: lemele în care regulile singure, fără `silabisiri.yaml` și fără dexonline, decid prin regulă o pereche pe care silabisirea din dexonline o acoperă;
 - **Dezacorduri**: lemele dintre acestea în care dexonline desparte perechea altfel;
-- **DEX-MDA-DOOM**: lemele care au o definiție a lor în MDA, DEX, NODEX sau DOOM.
+- **DEX-MDA-DOOM**: lemele care au o definiție a lor în MDA, DEX, NODEX sau DOOM;
+- **Comparate cu DEX '98/'96**, **Dezacorduri cu DEX '98/'96**: la fel, cu nota de pronunție a lemei (`[Pr.: …]`); o notă care nu se potrivește cu literele lemei (o pronunție străină, un accent: *bleu* `blö`) nu se compară.
 
 ## Regulile
 
-| Regula | Rezultat | Decise | DEX-MDA-DOOM | Comparate | Dezacorduri | DEX-MDA-DOOM |
-|---|---|--:|--:|--:|--:|--:|
+| Regula | Rezultat | Decise | DEX-MDA-DOOM | Comparate | Dezacorduri | DEX-MDA-DOOM | Comparate cu DEX '98/'96 | Dezacorduri cu DEX '98/'96 |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
 "
     );
     for k in &rules {
@@ -242,31 +299,26 @@ Se numără lemele, și în ele doar perechile de vocale care pot schimba o graf
         {
             let _ = writeln!(
                 out,
-                "| {}, tabelul `{}` | {} | | | | | |",
+                "| {}, tabelul `{}` | {} | | | | | | | |",
                 name((i, None)),
                 table.file,
                 result(STEPS[i].cut)
             );
         }
         let t = tally(k);
-        let lemmas = |dex: Option<bool>| {
-            let found = t
-                .disagreements
-                .iter()
-                .filter(|(_, d, _)| dex.is_none_or(|dex| *d == dex));
-            found.map(|(_, _, l)| &l.lemma).collect::<BTreeSet<_>>().len()
-        };
         let _ = writeln!(
             out,
-            "| {}{} | {} | {} | {} | {} | {} | {} |",
+            "| {}{} | {} | {} | {} | {} | {} | {} | {} | {} |",
             if entry.is_some() { "↳ " } else { "" },
             name(*k),
             result(STEPS[i].cut),
             t.decided.len(),
             t.decided_dex.len(),
-            t.compared.len(),
-            lemmas(None),
-            lemmas(Some(true)),
+            t.dexonline.compared.len(),
+            t.dexonline.lemmas(None).len(),
+            t.dexonline.lemmas(Some(true)).len(),
+            t.dex98.compared.len(),
+            t.dex98.lemmas(None).len(),
         );
     }
 
@@ -287,44 +339,14 @@ Se numără lemele, și în ele doar perechile de vocale care pot schimba o graf
         out,
         "\n## Dezacordurile cu dexonline\n\nPentru fiecare regulă și pereche, lemele DEX-MDA-DOOM, apoi celelalte, în ordine alfabetică; cel mult {MAX} pe rând. Între paranteze, silabisirea din dexonline.\n"
     );
-    let mut any = false;
-    for k in &rules {
-        let t = tally(k);
-        if t.disagreements.is_empty() {
-            continue;
-        }
-        any = true;
-        let lemmas: BTreeSet<&str> = t.disagreements.iter().map(|(_, _, l)| l.lemma.as_str()).collect();
-        let dex: BTreeSet<&str> = (t.disagreements.iter().filter(|(_, d, _)| *d))
-            .map(|(_, _, l)| l.lemma.as_str())
-            .collect();
-        let cut = STEPS[k.0].cut;
-        let _ = write!(
-            out,
-            "\n### {}: {}, {} DEX-MDA-DOOM\n\nRegula face perechea {}; dexonline o face {}.\n\n",
-            name(*k),
-            count(lemmas.len(), LEMMAS),
-            dex.len(),
-            result(cut),
-            result(!cut)
-        );
-        let pairs: BTreeSet<&str> = t.disagreements.iter().map(|(p, ..)| p.as_str()).collect();
-        for pair in pairs {
-            for (dex, label) in [(true, "DEX-MDA-DOOM"), (false, "celelalte")] {
-                let listed = (t.disagreements.iter())
-                    .filter(|(p, d, _)| p == pair && *d == dex)
-                    .map(|(.., l)| l);
-                let mut listed: Vec<&Listed> = listed.collect();
-                listed.sort_by_key(|l| (ro_order(&l.lemma), l.hyphenation.clone()));
-                if !listed.is_empty() {
-                    let _ = writeln!(out, "- **{pair}**, {label} ({}): {}", listed.len(), words(&listed));
-                }
-            }
-        }
-    }
-    if !any {
-        out += "\nNiciunul.\n";
-    }
+    let dexonline: Vec<(Key, &Comparison)> = rules.iter().map(|k| (*k, &tally(k).dexonline)).collect();
+    disagreements(&mut out, &dexonline, "dexonline", true);
+    let _ = write!(
+        out,
+        "\n## Dezacordurile cu DEX '98/'96\n\nPentru fiecare regulă și pereche, lemele în ordine alfabetică; cel mult {MAX} pe rând. Între paranteze, nota de pronunție din DEX '98, sau din DEX '96.\n"
+    );
+    let dex98: Vec<(Key, &Comparison)> = rules.iter().map(|k| (*k, &tally(k).dex98)).collect();
+    disagreements(&mut out, &dex98, "DEX '98/'96", false);
 
     let _ = write!(
         out,
@@ -345,6 +367,59 @@ Se numără lemele, și în ele doar perechile de vocale care pot schimba o graf
         out += "Niciunul.\n";
     }
     out
+}
+
+impl Comparison {
+    /// The lemmas where the source disagrees: all of them, or only those that are DEX-MDA-DOOM or not.
+    fn lemmas(&self, dex: Option<bool>) -> BTreeSet<&str> {
+        (self.disagreements.iter())
+            .filter(|(_, d, _)| dex.is_none_or(|dex| *d == dex))
+            .map(|(_, _, l)| l.lemma.as_str())
+            .collect()
+    }
+}
+
+/// The disagreements of each rule with `source`, by pair: the DEX-MDA-DOOM lemmas apart if `by_dex`.
+fn disagreements(out: &mut String, comparisons: &[(Key, &Comparison)], source: &str, by_dex: bool) {
+    let mut any = false;
+    for (k, c) in comparisons {
+        if c.disagreements.is_empty() {
+            continue;
+        }
+        any = true;
+        let mut lemmas = count(c.lemmas(None).len(), LEMMAS);
+        if by_dex {
+            let _ = write!(lemmas, ", {} DEX-MDA-DOOM", c.lemmas(Some(true)).len());
+        }
+        let cut = STEPS[k.0].cut;
+        let _ = write!(
+            out,
+            "\n### {}: {lemmas}\n\nRegula face perechea {}; {source} o face {}.\n\n",
+            name(*k),
+            result(cut),
+            result(!cut)
+        );
+        let groups: &[(Option<bool>, &str)] = match by_dex {
+            true => &[(Some(true), ", DEX-MDA-DOOM"), (Some(false), ", celelalte")],
+            false => &[(None, "")],
+        };
+        let pairs: BTreeSet<&str> = c.disagreements.iter().map(|(p, ..)| p.as_str()).collect();
+        for pair in pairs {
+            for (dex, label) in groups {
+                let listed = (c.disagreements.iter())
+                    .filter(|(p, d, _)| p == pair && dex.is_none_or(|dex| *d == dex))
+                    .map(|(.., l)| l);
+                let mut listed: Vec<&Listed> = listed.collect();
+                listed.sort_by_key(|l| (ro_order(&l.lemma), l.hyphenation.clone()));
+                if !listed.is_empty() {
+                    let _ = writeln!(out, "- **{pair}**{label} ({}): {}", listed.len(), words(&listed));
+                }
+            }
+        }
+    }
+    if !any {
+        *out += "\nNiciunul.\n";
+    }
 }
 
 /// At most MAX lemmas, then how many more.
@@ -420,7 +495,19 @@ mod tests {
             // the final ii of a verb is counted
             Record::new(&["sfii", "sfii", "", "S", "V"]),
         ];
-        let report = report(records, &HashSet::new(), "2026-11-11");
+        // the notes of DEX '98/'96: they agree (re-al, fie-, pia-, apreciere's -ci-e-) or not
+        // (bi-e-, -gi-e-), or don't fit the word (pieptene)
+        let notes = [
+            ("real", "re-al"),
+            ("bielă", "bi-e-"),
+            ("megieșă", "-gi-e-"),
+            ("fierar", "fie-"),
+            ("pieptene", "pĭep-"),
+            ("piatră", "pia-"),
+            ("apreciere", "-ci-e-"),
+        ];
+        let notes = notes.map(|(w, n)| (w.to_string(), n.to_string())).into();
+        let report = report(records, &HashSet::new(), &notes, "2026-11-11");
         assert!(report.contains("pe datele dexonline din 2026-11-11"));
         assert!(!report.contains("<details"), "no HTML");
         // the line of the report that starts with `start`, and the whole line expected, each with
@@ -428,40 +515,42 @@ mod tests {
         let has = |start: &str, expected: &str| {
             assert_eq!(line(&report, &with_lines(start)), with_lines(expected));
         };
-        // | rule | result | decided | DEX | compared | disagreements | DEX |
+        // | rule | result | decided | DEX | compared | disagreements | DEX | DEX '98: compared | disagreements |
         has(
             "| ↳ `{hiat-ea.yaml:eal$}` `eal$`",
-            "| ↳ `{hiat-ea.yaml:eal$}` `eal$` | hiat | 1 | 1 | 0 | 0 | 0 |",
+            "| ↳ `{hiat-ea.yaml:eal$}` `eal$` | hiat | 1 | 1 | 0 | 0 | 0 | 1 | 0 |",
         );
         has(
             "| ↳ `{hiat-ea.yaml:eat}` `eat`",
-            "| ↳ `{hiat-ea.yaml:eat}` `eat` | hiat | 0 | 0 | 1 | 0 | 0 |",
+            "| ↳ `{hiat-ea.yaml:eat}` `eat` | hiat | 0 | 0 | 1 | 0 | 0 | 0 | 0 |",
         );
         // the step of a table: one row, before its entries
         assert!(report.contains(&with_lines(
-            "| `{pasi.yaml:ea în neologisme}` „ea în neologisme”, tabelul `hiat-ea.yaml` | hiat | | | | | |\n| ↳ `{hiat-ea.yaml:eal$}`"
+            "| `{pasi.yaml:ea în neologisme}` „ea în neologisme”, tabelul `hiat-ea.yaml` | hiat | | | | | | | |\n| ↳ `{hiat-ea.yaml:eal$}`"
         )));
         assert_eq!(report.matches("tabelul `hiat-ea.yaml`").count(), 1);
+        // a partial note covers ia, which dexonline's syllabification doesn't
         has(
             "| ↳ `{diftong-ia.yaml:piatr}` `piatr`",
-            "| ↳ `{diftong-ia.yaml:piatr}` `piatr` | diftong | 1 | 1 | 0 | 0 | 0 |",
+            "| ↳ `{diftong-ia.yaml:piatr}` `piatr` | diftong | 1 | 1 | 0 | 0 | 0 | 1 | 0 |",
         );
         has(
             "| `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”",
-            "| `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală” | diftong | 0 | 0 | 7 | 3 | 2 |",
+            "| `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală” | diftong | 0 | 0 | 7 | 3 | 2 | 3 | 2 |",
         );
+        // the note of apreciare's -iere form
         has(
             "| `{pasi.yaml:-iere, infinitive lungi}` „-iere, infinitive lungi”",
-            "| `{pasi.yaml:-iere, infinitive lungi}` „-iere, infinitive lungi” | hiat | 0 | 0 | 1 | 0 | 0 |",
+            "| `{pasi.yaml:-iere, infinitive lungi}` „-iere, infinitive lungi” | hiat | 0 | 0 | 1 | 0 | 0 | 1 | 0 |",
         );
         has(
             "| `{pasi.yaml:-ii final la verbe}` „-ii final la verbe”",
-            "| `{pasi.yaml:-ii final la verbe}` „-ii final la verbe” | hiat | 1 | 0 | 0 | 0 | 0 |",
+            "| `{pasi.yaml:-ii final la verbe}` „-ii final la verbe” | hiat | 1 | 0 | 0 | 0 | 0 | 0 | 0 |",
         );
         // no pair ee: it decides none
         has(
             "| `{pasi.yaml:e-e}` „e-e”",
-            "| `{pasi.yaml:e-e}` „e-e” | hiat | 0 | 0 | 0 | 0 | 0 |",
+            "| `{pasi.yaml:e-e}` „e-e” | hiat | 0 | 0 | 0 | 0 | 0 | 0 | 0 |",
         );
         assert!(report.contains(&with_lines("- `{pasi.yaml:e-e}` „e-e”\n")));
         assert!(report.contains(&with_lines(
@@ -469,6 +558,10 @@ mod tests {
         )));
         assert!(report.contains(&with_lines(
             "### `{diftong-ia.yaml:miaz}` `miaz`: 1 lemă, 1 DEX-MDA-DOOM\n\nRegula face perechea diftong; dexonline o face hiat.\n\n- **ia**, DEX-MDA-DOOM (1): `miază` (mi-a-ză; silabisiri.yaml:"
+        )));
+        // the disagreements with DEX '98/'96, with no DEX-MDA-DOOM apart; the only ones
+        assert!(report.contains(&with_lines(
+            "## Dezacordurile cu DEX '98/'96\n\nPentru fiecare regulă și pereche, lemele în ordine alfabetică; cel mult 10 pe rând. Între paranteze, nota de pronunție din DEX '98, sau din DEX '96.\n\n### `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”: 2 leme\n\nRegula face perechea diftong; DEX '98/'96 o face hiat.\n\n- **ie** (2): `bielă` (bi-e-), `megieșă` (-gi-e-)\n\n## Candidații"
         )));
         // complete syllabifications first
         has(
@@ -492,9 +585,15 @@ mod tests {
     #[test]
     fn empty() {
         // no disagreement and no candidate; no date
-        let report = report([Record::new(&["fier", "fier", "", "S"])], &HashSet::new(), "");
+        let report = report(
+            [Record::new(&["fier", "fier", "", "S"])],
+            &HashSet::new(),
+            &HashMap::new(),
+            "",
+        );
         assert!(report.contains("pe datele dexonline fără dată"));
-        assert!(report.contains("silabisirea din dexonline.\n\nNiciunul.\n\n## Candidații"));
+        assert!(report.contains("silabisirea din dexonline.\n\nNiciunul.\n\n## Dezacordurile cu DEX"));
+        assert!(report.contains("din DEX '96.\n\nNiciunul.\n\n## Candidații"));
         assert!(report.ends_with("cel mult 10 pe rând.\n\nNiciunul.\n"));
     }
 

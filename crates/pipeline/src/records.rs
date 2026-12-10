@@ -1,8 +1,8 @@
 //! The build's input: inflected-form records and the words the prefix rule may
 //! find, from dexonline in MariaDB or MySQL, or from text files, which `export`
 //! writes from the server. `export` also writes the pronunciation notes of DEX '98 and DEX '96,
-//! for the report of the rules, which doesn't read them yet.
-use std::collections::{BTreeMap, HashSet};
+//! for the report of the rules and the explanation of a word (`notes_from_text` reads them).
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -99,6 +99,19 @@ pub fn known_from_text(text: &str) -> HashSet<String> {
         .filter(|word| !word.is_empty() && !word.starts_with('#'))
         .map(normalize)
         .collect()
+}
+
+/// The pronunciation notes of `dex-pronuntie.tsv`, one `headword<TAB>note` per line, by the
+/// normalized headword; the first note of a headword counts.
+pub fn notes_from_text(text: &str) -> Result<HashMap<String, String>> {
+    let mut notes = HashMap::new();
+    for line in text.lines().filter(|line| !line.is_empty()) {
+        let Some((headword, note)) = line.split_once('\t').filter(|(_, note)| !note.contains('\t')) else {
+            bail!("not headword<TAB>note: {line:?}");
+        };
+        notes.entry(normalize(headword)).or_insert_with(|| note.to_string());
+    }
+    Ok(notes)
 }
 
 fn connect(server: &Server) -> Result<Conn> {
@@ -304,6 +317,15 @@ mod tests {
         ]);
         let notes: Vec<(&str, &str)> = notes.iter().map(|(h, n)| (h.as_str(), n.as_str())).collect();
         assert_eq!(notes, [("fiestă", "fi-es-"), ("radia", "-di-a")]);
+
+        // dex-pronuntie.tsv, read back: by the normalized headword, the first note of each
+        let notes = notes_from_text("fiestă\tfi-es-\nRadia\t-di-a\n\nradia\tdi-a\nbleu\tblö\n").unwrap();
+        let mut notes: Vec<(&str, &str)> = notes.iter().map(|(h, n)| (h.as_str(), n.as_str())).collect();
+        notes.sort();
+        assert_eq!(notes, [("bleu", "blö"), ("fiestă", "fi-es-"), ("radia", "-di-a")]);
+        for bad in ["fiestă\n", "fiestă\tfi-es-\tx\n"] {
+            assert!(notes_from_text(bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]
