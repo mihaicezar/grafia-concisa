@@ -21,6 +21,9 @@ pub fn explain(records: &[Record], known: &HashSet<String>, words: &[String]) ->
     let mut out = String::new();
     for word in words {
         let word = normalize(word.trim());
+        if word.is_empty() {
+            continue;
+        }
         let _ = writeln!(out, "{word}");
         // its records, once per lemma, hyphenation and flags V and F; DEX-MDA-DOOM if any is
         let mut seen: Vec<(&Fields, bool)> = Vec::new();
@@ -112,9 +115,9 @@ fn record(out: &mut String, f: &Fields, dex: bool, known: &HashSet<String>) {
 
     if spelling.spelled != *lemma {
         let derived = Derived::new(&spelling.spelled, &readings[0].0);
-        let _ = writeln!(out, "    forma {}, din lemă:", spelling.spelled);
         let f = &derived.form;
         // left to right, as the conversion scans: a diphthong takes both its letters (Diea: ie, not ea)
+        let mut rows = Vec::new();
         let mut i = 0;
         while i + 1 < f.len() {
             if !DIGRAPHS.iter().any(|(d, _)| *d == [f[i], f[i + 1]]) {
@@ -122,14 +125,17 @@ fn record(out: &mut String, f: &Fields, dex: bool, known: &HashSet<String>) {
                 continue;
             }
             let (cut, row) = derived.pair(i, spelling.verb);
-            let _ = writeln!(
-                out,
+            rows.push(format!(
                 "      {}: {}, {}",
                 letters(f, i + 1),
                 result(cut),
                 derivation(row, &derived.lemma, i + 1, &pairs)
-            );
+            ));
             i += if cut { 1 } else { 2 };
+        }
+        // a form with no pair to spell (bombeurile) has no derivation to show
+        if !rows.is_empty() {
+            let _ = writeln!(out, "    forma {}, din lemă:\n{}", spelling.spelled, rows.join("\n"));
         }
     }
     let spelled: Vec<String> = readings
@@ -249,6 +255,8 @@ mod tests {
             Record::new(&["alineează", "alinea", "", "S", "V"]),
             // overlapping digraphs: the diphthong ie takes its e, so ea is no pair
             Record::new(&["tăiea", "tăia", "", "S", "V"]),
+            // a form with no pair of vowels to spell: no derivation
+            Record::new(&["bombeurile", "bombeu", "", "P"]),
             // a name of ee.yaml: nume, whose genitive the build adds
             Record::new(&["Andreea", "Andreea", "", "S"]),
         ];
@@ -264,6 +272,8 @@ mod tests {
                 "piei".into(),
                 "alineează".into(),
                 "tăiea".into(),
+                "bombeurile".into(),
+                "".into(), // nothing
                 "Andreei".into(),
             ],
         );
@@ -276,9 +286,9 @@ fierului
   lema fier, DEX-MDA-DOOM: https://dexonline.ro/definitie/fier
     silabisirea din dexonline: —
     silabisirea lemei: fier (regulile)
-      ie: diftong, de `pasi.yaml:156` „ie după labială sau palatală”
+      ie: diftong, de `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”
     forma fierului, din lemă:
-      ie: diftong, în prefixul comun cu lema: ca perechea ie a lemei, de `pasi.yaml:156` „ie după labială sau palatală”
+      ie: diftong, în prefixul comun cu lema: ca perechea ie a lemei, de `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”
     grafia: fẹrului
   grafia implicită: fẹrului
 
@@ -286,9 +296,9 @@ sfiește
   lema sfii, verb: https://dexonline.ro/definitie/sfii
     silabisirea din dexonline: —
     silabisirea lemei: sfi-i (regulile)
-      ii: hiat, de `pasi.yaml:82` „-ii final la verbe”
+      ii: hiat, de `{pasi.yaml:-ii final la verbe}` „-ii final la verbe”
     forma sfiește, din lemă:
-      ie: hiat, un i, înaintea unei vocale a lemei înlocuite: ca perechea ii a lemei, de `pasi.yaml:82` „-ii final la verbe”
+      ie: hiat, un i, înaintea unei vocale a lemei înlocuite: ca perechea ii a lemei, de `{pasi.yaml:-ii final la verbe}` „-ii final la verbe”
     grafia: sfiește
   grafia implicită: sfiește
 
@@ -309,7 +319,7 @@ apreciarea
 fierăruși
   nu e în datele dexonline: e un cuvânt necunoscut
     silabisirea, din reguli: fierăruși
-      ie: diftong, de `pasi.yaml:156` „ie după labială sau palatală”
+      ie: diftong, de `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”
     grafia: fẹrăruși
 
 miază
@@ -357,11 +367,19 @@ tăiea
   lema tăia, verb: https://dexonline.ro/definitie/tăia
     silabisirea din dexonline: —
     silabisirea lemei: tăia (regulile)
-      ia: diftong, de `pasi.yaml:90` „ie, ia la început sau după vocală”
+      ia: diftong, de `{pasi.yaml:ie, ia la început sau după vocală}` „ie, ia la început sau după vocală”
     forma tăiea, din lemă:
-      ie: diftong, un i, înaintea unei vocale a lemei înlocuite: ca perechea ia a lemei, de `pasi.yaml:90` „ie, ia la început sau după vocală”
+      ie: diftong, un i, înaintea unei vocale a lemei înlocuite: ca perechea ia a lemei, de `{pasi.yaml:ie, ia la început sau după vocală}` „ie, ia la început sau după vocală”
     grafia: tăẹa
   grafia implicită: tăẹa
+
+bombeurile
+  lema bombeu: https://dexonline.ro/definitie/bombeu
+    silabisirea din dexonline: —
+    silabisirea lemei: bombeu (regulile)
+    grafia: bombeurile
+  grafia implicită: bombeurile
+  cu comutatorul -eẹ/aẹ/oẹ: bombeẹle
 
 andreei
   nu e în datele dexonline, dar e în baza de date: genitivul sau pluralul unui nume din ee.yaml: nume
@@ -374,6 +392,6 @@ andreei
         .replace("{miază}", &line("miază"))
         .replace("{piei}", &line("piei"))
         .replace("{alinea}", &OBSOLETE_LINES[0].to_string());
-        assert_eq!(text, expected);
+        assert_eq!(text, crate::report::with_lines(&expected));
     }
 }

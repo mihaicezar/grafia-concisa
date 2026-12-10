@@ -100,13 +100,24 @@ pub fn spelled_from(form: &str, lemma: &str, hyphenation: &str, verb: bool, femi
     };
     if syllabifications(form).is_some() {
         (spelling.lemma, spelling.hyphenation, spelling.verb) = (form.to_string(), String::new(), false);
-    } else if feminine && long_infinitive(lemma) {
-        let first = hyphenation.split(',').next().unwrap_or("").trim();
+    } else if let Some((iere, hyphenation)) = iere_lemma(lemma, hyphenation, feminine) {
         spelling.spelled = iere_spelling(form);
-        (spelling.lemma, spelling.hyphenation) = (iere_spelling(lemma), iere_spelling(first));
+        (spelling.lemma, spelling.hyphenation) = (iere, hyphenation);
         spelling.long_infinitive = true;
     }
     spelling
+}
+
+/// The -iere form of a long infinitive in -iare (`lemma`, with `feminine`: the flag F) and its
+/// hyphenation, which it is syllabified as: apreciare, a-pre-ci-a-re -> apreciere, a-pre-ci-e-re
+/// (only the first hyphenation variant is used, as in rules::dexonline_cuts). None for any other
+/// lemma.
+pub fn iere_lemma(lemma: &str, hyphenation: &str, feminine: bool) -> Option<(String, String)> {
+    if !(feminine && long_infinitive(lemma)) {
+        return None;
+    }
+    let first = hyphenation.split(',').next().unwrap_or("").trim();
+    Some((iere_spelling(lemma), iere_spelling(first)))
 }
 
 /// The readings of a lemma, the default first: an obsolete lemma's own syllabification
