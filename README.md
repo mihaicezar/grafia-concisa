@@ -123,7 +123,7 @@ cargo xtask data
 ```
 
 - `dexonline.lock` gives the URL of the archive, `dexonline-<date>.tar.gz`, an asset of the release `dexonline-<date>` named after the date of the data, and its SHA-256.
-- The archive is downloaded into `data/`, unless it is there already with that checksum. A wrong checksum stops the build. Its files, `records.tsv`, `known.txt` and `date.txt`, are unpacked into `data/dexonline-<date>/`.
+- The archive is downloaded into `data/`, unless it is there already with that checksum. A wrong checksum stops the build. Its files, `records.tsv`, `known.txt`, `date.txt` and `dex-pronuntie.tsv`, are unpacked into `data/dexonline-<date>/`; an export from before 2026-12 has no `dex-pronuntie.tsv`.
 - `grafia-pipeline build --text` builds `web/grafia.dat` from them, in about 15 seconds once the pipeline is compiled. It prints the file's size, the date of the data, the rules (`RULES_HASH`, see *Rule changes*), the build's stats and the file's SHA-256. The same export and rules give the same file, byte for byte, on any machine, so a local build can be compared with CI's log.
 
 For the 2026-11-11 data (rules `24ffedf6588957a6`): 819,889 bytes; 292,963 forms stored, of which 50 homographs and 3,007 with an -ee spelling, plus 2,845 reverse -ee spellings (`ee_revert`, 61 of them ties), 1,066 lemmas in -eu (`eu_lemmas`), 3,436 in -ea (`ea_lemmas`) and 65 in -iesc (`iesc_lemmas`). Lemma syllabifications came from dexonline (4,165 complete, 6,601 partial), Cezar's explicit list (23) and the rules alone (81,112).
@@ -137,7 +137,7 @@ What the export holds, from dexonline's tables:
 
 How these are turned into spellings is in the spec. The records are read in a fixed order (by lexeme, then form id), since the first record wins a tie, so the same data always gives the same file, byte for byte.
 
-`records.tsv` holds one record per line (`grafia-pipeline build --help` gives the format), `known.txt` the words the prefix rule checks against, and `date.txt` the date. They are also the input of `crates/core/examples/snapshot.rs`, which writes every table and the conversions of every form, to compare two versions of the rules or of the data (see `cargo xtask diff`, below).
+`records.tsv` holds one record per line (`grafia-pipeline build --help` gives the format), `known.txt` the words the prefix rule checks against, `date.txt` the date, and `dex-pronuntie.tsv` the pronunciation notes of DEX '98 and DEX '96 (below), for the report of the rules, which doesn't read them yet (`rule-files-plan.md`, *Stage 5*). The first three are also the input of `crates/core/examples/snapshot.rs`, which writes every table and the conversions of every form, to compare two versions of the rules or of the data (see `cargo xtask diff`, below).
 
 ### Rule changes
 
@@ -195,7 +195,8 @@ cargo run --release -p grafia-pipeline -- export --port 3307 --out data/export
 cargo xtask pin data/export
 ```
 
-- `export` writes `records.tsv`, `known.txt` and `date.txt` into `data/export`, in about 3 minutes, most of it in MariaDB.
+- `export` writes `records.tsv`, `known.txt`, `date.txt` and `dex-pronuntie.tsv` into `data/export`, in a few minutes, most of it in MariaDB.
+- `dex-pronuntie.tsv` holds one line per headword of DEX '98 or DEX '96 with a pronunciation note, `headword<TAB>note`: the first `$…$` of its `[Pr.: …]`, up to the first `.`, `;`, `,`, `(` or space (*laureat* `la-u-re-at`, *reorienta* `-ri-en-`), from DEX '98, or else DEX '96. Some notes transcribe the pronunciation of a foreign word (*bleu* `blö`); they don't fit the word's letters, and the report will ignore them.
 - `pin` packs them into `data/dexonline-<date>.tar.gz`, named after the date of the data, and writes `dexonline.lock` with the archive's URL and SHA-256. The archive holds only the files' bytes (no times, no owners), so the same export always gives the same archive: 12.7 MB for the 2026-11-11 data. Since the archive is then in `data/` with its checksum, `cargo xtask data` builds from it without downloading.
 - `build --mysql --port 3307 --out FILE` still builds the data file straight from the server, in about 3 minutes. On the same dump, it gives the same file as `cargo xtask data` on its export.
 
@@ -209,7 +210,7 @@ gh release create dexonline-<date> data/dexonline-<date>.tar.gz --title "dexonli
 
 The asset is the archive, `data/dexonline-<date>.tar.gz`, not the folder `data/dexonline-<date>/` beside it, which `cargo xtask data` unpacks it into. Or on GitHub: *Releases* → *Draft a new release*, with a new tag `dexonline-<date>`, the archive as its asset, and the notes of `data/dexonline-<date>.md`:
 
-> The records of [dexonline](https://dexonline.ro)'s database, data of <date>, as `grafia-pipeline export` writes them: `records.tsv` (the inflected forms), `known.txt` (the words the prefix rule checks against) and `date.txt` (the date of the data). `cargo xtask data` builds `grafia.dat` from them.
+> The records of [dexonline](https://dexonline.ro)'s database, data of <date>, as `grafia-pipeline export` writes them: `records.tsv` (the inflected forms), `known.txt` (the words the prefix rule checks against), `date.txt` (the date of the data) and `dex-pronuntie.tsv` (the pronunciation notes of DEX '98 and DEX '96, for the report of the rules). `cargo xtask data` builds `grafia.dat` from them.
 >
 > The data is dexonline's (© 2004-<year> dexonline, https://dexonline.ro), under the GNU General Public License, version 2 or later.
 
@@ -224,9 +225,12 @@ Updates are picked up automatically wherever dexonline's syllabifications change
 - **A corrupt download.** `load` checks the dump only as it reads it. A download once had the right size but was corrupt, and the load stopped in the middle of the SQL (`ERROR at line 301: Unknown command '\''`); `gzip -t data/dex-database.sql.gz` showed it. Download it again.
 - **`read data\dexonline-<date>\: Incorrect function`.** `gh release create` was given the folder, not the archive. When an upload fails, `gh` deletes the draft release it created, so nothing is published: run the command again with `data/dexonline-<date>.tar.gz`.
 - **Table names on Windows.** A Windows server stores table names in lowercase (`lexeme`). Queries are case-insensitive there, so nothing needs to change.
+- **A slow export.** With MariaDB's default buffer pool of 128 MB, the records query of `export` ran for over 10 minutes, reading `Definition` from the disk; with `innodb_buffer_pool_size=4G` under `[mysqld]` in `my.ini`, the whole export takes 2 minutes (2026-12-10).
 - **`WARNING: option --ssl-verify-server-cert is disabled`.** The `mariadb` client prints it for a local server with no password. It is harmless.
 
 ### This machine (as of 2026-11-11)
+
+The Mac; the Windows PC is below.
 
 - macOS (Apple Silicon): Rust 1.99.1 through rustup in `~/.cargo/bin`, with rustfmt, Clippy and the `wasm32-unknown-unknown` target. Run `source ~/.cargo/env` if Cargo is not on the shell's PATH.
 - `wasm-bindgen-cli` 0.2.129 includes `wasm-bindgen-test-runner`; Node is installed through Homebrew.
@@ -247,6 +251,27 @@ cargo xtask pin data/export
 ```
 
 Stop the server with `mariadb-admin --no-defaults --socket=/tmp/grafia-mariadb.sock --user=cezar shutdown`.
+
+### The Windows PC (as of 2026-12-09)
+
+- MariaDB 11.4.13, the portable zip of step 1, unpacked in `D:\Tools\mariadb-11.4.13-winx64`. Its data directory is `D:\Tools\mariadb-data`, whose `my.ini` sets the port 3307, `bind-address=127.0.0.1`, `max_allowed_packet=1G` and `innodb_buffer_pool_size=4G`. Not under the user's temporary folder: Windows cleans it, and a server kept there lost its binaries and its data.
+- Start the server (it runs in the foreground; it is not a service):
+
+```bash
+M=/d/Tools/mariadb-11.4.13-winx64/bin
+"$M/mariadbd.exe" --defaults-file=D:/Tools/mariadb-data/my.ini --console
+```
+
+In another terminal, from the repository root:
+
+```bash
+M=/d/Tools/mariadb-11.4.13-winx64/bin
+cargo run --release -p grafia-pipeline -- load --download --client "$M/mariadb.exe" --port 3307
+cargo run --release -p grafia-pipeline -- export --port 3307 --out data/export
+cargo xtask pin data/export
+```
+
+Stop the server with `"$M/mariadb-admin.exe" --user=root --host=127.0.0.1 --port=3307 shutdown`.
 
 ## License
 

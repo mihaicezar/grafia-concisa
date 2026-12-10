@@ -32,11 +32,12 @@ enum Command {
     Load(load::LoadArgs),
     /// Build the data file from dexonline in MariaDB or MySQL, or from records in a text file
     Build(BuildArgs),
-    /// Write dexonline's records from MariaDB or MySQL as text files, for build --text and the snapshot example
+    /// Write dexonline's records from MariaDB or MySQL as text files, for build --text and the snapshot example,
+    /// and the pronunciation notes of DEX '98 and DEX '96, for the report
     Export {
         #[command(flatten)]
         server: Server,
-        /// The directory for records.tsv, known.txt and date.txt
+        /// The directory for records.tsv, known.txt, date.txt and dex-pronuntie.tsv
         #[arg(long, default_value = "data")]
         out: PathBuf,
     },
@@ -131,9 +132,9 @@ fn main() -> Result<()> {
             write(&args.out, &tables, &stats, &date)
         }
         Command::Export { server, out } => {
-            let (n, date) = records::export_from_mysql(&server, &out)?;
+            let (n, notes, date) = records::export_from_mysql(&server, &out)?;
             println!(
-                "{}: records.tsv ({n} records), known.txt, date.txt ({date})",
+                "{}: records.tsv ({n} records), known.txt, date.txt ({date}), dex-pronuntie.tsv ({notes} notes)",
                 out.display()
             );
             Ok(())

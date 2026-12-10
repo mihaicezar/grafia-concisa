@@ -158,7 +158,7 @@ pub fn diff(root: &Path, base: &str, max: usize) -> Result<()> {
 
     let (body, mut counts) = report(&before, &after, max)?;
     let unchanged = counts.is_empty();
-    let (section, changed) = report_changes(&before, &after)?;
+    let (section, changed) = report_changes(&before, &after, max)?;
     if changed > 0 {
         counts.push((REPORT.to_string(), changed));
     }
@@ -224,9 +224,9 @@ fn write_report(root: &Path, tree: &Path, export: &Path, out: &Path) -> Result<(
 
 const REPORT: &str = "Raportul regulilor";
 
-/// The section of the report's lines that changed, as a diff, under the heading of each; and the
-/// number of lines that changed (all of them, when BASE has no report).
-fn report_changes(before: &Path, after: &Path) -> Result<(String, usize)> {
+/// The section of the report's lines that changed, as a diff, under the heading of each, at most
+/// `max` of them; and the number of lines that changed (all of them, when BASE has no report).
+fn report_changes(before: &Path, after: &Path, max: usize) -> Result<(String, usize)> {
     let read = |path: &Path| fs::read_to_string(path).with_context(|| format!("reading {}", path.display()));
     let new = read(&after.join("raport.md"))?;
     let mut out = String::from("## Ce se schimbă în raportul regulilor\n\n");
@@ -252,6 +252,10 @@ fn report_changes(before: &Path, after: &Path) -> Result<(String, usize)> {
             }
             continue;
         }
+        changed += 1;
+        if changed > max {
+            continue;
+        }
         if line.starts_with('#') {
             // a changed heading is its own: the lines after it fall under it
             (heading, shown) = (Some(line), Some(line));
@@ -262,9 +266,11 @@ fn report_changes(before: &Path, after: &Path) -> Result<(String, usize)> {
             shown = Some(h);
         }
         let _ = writeln!(out, "{sign} {line}");
-        changed += 1;
     }
     out += "```\n";
+    if changed > max {
+        let _ = writeln!(out, "- … și încă {}", count(changed - max, ROWS));
+    }
     Ok((out, changed))
 }
 
@@ -501,22 +507,24 @@ mod tests {
     #[test]
     fn report_lines() {
         let dir = env::temp_dir().join(format!("xtask-report-{}", std::process::id()));
+        // a run stopped halfway (cargo mutants) may have left it, and a process id comes back
+        let _ = fs::remove_dir_all(&dir);
         let (before, after) = (dir.join("before"), dir.join("after"));
         fs::create_dir_all(&before).unwrap();
         fs::create_dir_all(&after).unwrap();
         let report = "# Raportul regulilor\n\n## Regulile\n\n| a | 1 |\n| b | 2 |\n\n## Dezacordurile\n\n- x\n";
         fs::write(after.join("raport.md"), report).unwrap();
         // BASE has no report: it is new, and every line counts
-        let (text, n) = report_changes(&before, &after).unwrap();
+        let (text, n) = report_changes(&before, &after, usize::MAX).unwrap();
         assert!(text.contains("Raportul e nou"));
         assert_eq!(n, 10);
         fs::write(before.join("raport.md"), report).unwrap();
-        let (text, n) = report_changes(&before, &after).unwrap();
+        let (text, n) = report_changes(&before, &after, usize::MAX).unwrap();
         assert_eq!(n, 0);
         assert!(text.ends_with("\n\nNicio schimbare.\n"), "{text}");
         // a changed line under its heading, the heading once
         fs::write(before.join("raport.md"), report.replace("| b | 2 |", "| b | 3 |")).unwrap();
-        let (text, n) = report_changes(&before, &after).unwrap();
+        let (text, n) = report_changes(&before, &after, usize::MAX).unwrap();
         assert_eq!(n, 2);
         assert!(
             text.ends_with("```diff\n  ## Regulile\n- | b | 3 |\n+ | b | 2 |\n```\n"),
@@ -527,11 +535,18 @@ mod tests {
             .replace("## Dezacordurile", "## Dezacorduri")
             .replace("- x", "- y");
         fs::write(before.join("raport.md"), old).unwrap();
-        let (text, n) = report_changes(&before, &after).unwrap();
-        fs::remove_dir_all(&dir).unwrap();
+        let (text, n) = report_changes(&before, &after, usize::MAX).unwrap();
         assert_eq!(n, 4);
         assert!(
             text.ends_with("```diff\n- ## Dezacorduri\n+ ## Dezacordurile\n- - y\n+ - x\n```\n"),
+            "{text}"
+        );
+        // at most max lines, the fence closed, then how many more
+        let (text, n) = report_changes(&before, &after, 3).unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(n, 4);
+        assert!(
+            text.ends_with("```diff\n- ## Dezacorduri\n+ ## Dezacordurile\n- - y\n```\n- … și încă 1 rând\n"),
             "{text}"
         );
     }
@@ -539,6 +554,8 @@ mod tests {
     #[test]
     fn reports() {
         let dir = env::temp_dir().join(format!("xtask-diff-{}", std::process::id()));
+        // a run stopped halfway (cargo mutants) may have left it, and a process id comes back
+        let _ = fs::remove_dir_all(&dir);
         let (before, after) = (dir.join("before"), dir.join("after"));
         for (path, text) in [
             (

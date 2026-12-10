@@ -1,7 +1,8 @@
 //! The build's input: inflected-form records and the words the prefix rule may
 //! find, from dexonline in MariaDB or MySQL, or from text files, which `export`
-//! writes from the server.
-use std::collections::HashSet;
+//! writes from the server. `export` also writes the pronunciation notes of DEX '98 and DEX '96,
+//! for the report of the rules, which doesn't read them yet.
+use std::collections::{BTreeMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -60,6 +61,16 @@ SELECT DISTINCT f.formNoAccent
 FROM InflectedForm f
 JOIN Lexeme l ON l.id = f.lexemeId
 WHERE l.formNoAccent COLLATE utf8mb4_bin REGEXP '^[a-zăâîșț]' AND l.frequency >= 0.9
+";
+
+// The definitions of DEX '98 and DEX '96 with a pronunciation note ([#Pr.#: $la-u-re-at$]), active,
+// by their headword: DEX '98 first, then in the order they were added.
+const PRONUNCIATION_QUERY: &str = "
+SELECT d.lexicon, d.internalRep
+FROM Definition d
+JOIN Source s ON s.id = d.sourceId
+WHERE s.shortName IN ('DEX ''98', 'DEX ''96') AND d.status = 0 AND d.internalRep LIKE '%[#Pr.#:%'
+ORDER BY s.shortName = 'DEX ''96', d.id
 ";
 
 // The date of the data: the day (UTC) of dexonline's latest change to a lexeme or a definition.
@@ -137,10 +148,36 @@ pub fn build_from_mysql(server: &Server) -> Result<(Tables, Stats, String)> {
     }
 }
 
+/// The pronunciation note of a definition, as dexonline writes it: the `$…$` that opens the first
+/// `[#Pr.#:` (none if something else does), up to its first `.`, `;`, `,`, `(` or space (`[#Pr.#: $-gre-u-.$ - #Prez. ind.# …]`:
+/// `-gre-u-`). A note may transcribe the pronunciation of a foreign word (*bleu*: `blö`): the
+/// report will ignore it, since it doesn't fit the word's letters.
+pub fn pronunciation(definition: &str) -> Option<String> {
+    let (_, after) = definition.split_once("[#Pr.#:")?;
+    let after = after.trim_start().strip_prefix('$')?;
+    let (note, _) = after.split_once('$')?;
+    let note = note.split(['.', ';', ',', '(', ' ']).next().unwrap_or_default();
+    (!note.is_empty()).then(|| note.to_string())
+}
+
+/// The note of each headword, from (headword, definition) in the order of PRONUNCIATION_QUERY:
+/// the first definition with a note gives it.
+pub fn pronunciations(definitions: impl IntoIterator<Item = (String, String)>) -> BTreeMap<String, String> {
+    let mut notes = BTreeMap::new();
+    for (headword, definition) in definitions {
+        if let Some(note) = pronunciation(&definition) {
+            notes.entry(headword).or_insert(note);
+        }
+    }
+    notes
+}
+
 /// Writes dexonline's records, known words and the date of its data from the server
 /// into `dir`: `records.tsv`, `known.txt` and `date.txt`, in the formats of `build --text`,
-/// `--known` and `--date`. Returns the number of records and the date.
-pub fn export_from_mysql(server: &Server, dir: &Path) -> Result<(usize, String)> {
+/// `--known` and `--date`; and `dex-pronuntie.tsv`, the pronunciation note of each headword of
+/// DEX '98 and DEX '96, one `headword<TAB>note` per line. Returns the number of records and of
+/// notes, and the date.
+pub fn export_from_mysql(server: &Server, dir: &Path) -> Result<(usize, usize, String)> {
     let mut conn = connect(server)?;
     let date = date(&mut conn)?;
     let mut known: Vec<String> = known_words(&mut conn)?.into_iter().collect();
@@ -157,7 +194,21 @@ pub fn export_from_mysql(server: &Server, dir: &Path) -> Result<(usize, String)>
     let known: String = known.iter().map(|word| format!("{word}\n")).collect();
     fs::write(dir.join("known.txt"), known).with_context(|| format!("writing {}", dir.display()))?;
     fs::write(dir.join("date.txt"), format!("{date}\n")).with_context(|| format!("writing {}", dir.display()))?;
-    Ok((n, date))
+    let definitions: Vec<(String, String)> = conn
+        .query_iter(PRONUNCIATION_QUERY)?
+        .map(|row| {
+            let mut fields = row?.unwrap().into_iter();
+            let mut next = || field(fields.next().unwrap_or(Value::NULL));
+            Ok((next()?, next()?))
+        })
+        .collect::<Result<_>>()?;
+    let notes = pronunciations(definitions);
+    let mut text = String::new();
+    for (headword, note) in &notes {
+        text += &text_line(&Record::new(&[headword, note]))?;
+    }
+    fs::write(dir.join("dex-pronuntie.tsv"), text).with_context(|| format!("writing {}", dir.display()))?;
+    Ok((n, notes.len(), date))
 }
 
 /// The date of a text file that `export` wrote: YYYY-MM-DD, or empty.
@@ -221,6 +272,38 @@ mod tests {
         for bad in ["2026-11-1", "2026/11/11", "2026-11-1x", "2026-11-ăă"] {
             assert!(date_from_text(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn pronunciation_notes() {
+        // (a definition, its note)
+        let cases = [
+            (
+                "@LAURE'AT,@ ... [#Pr.#: $la-u-re-at$] - Din #fr.# @lauréat@.",
+                Some("la-u-re-at"),
+            ),
+            ("... [#Pr.#: $-gre-u-.$ - #Prez. ind.# și: $îngr'eui$]", Some("-gre-u-")),
+            ("... [#Pr.#: $ba-ie-. -$ #Pl.# și: $baieri.$]", Some("ba-ie-")),
+            ("... [#Pr.#: $chiz-;$ Sil.: $chi-ze-$]", Some("chiz-")),
+            ("... [#Pr.#:$a-u-$]", Some("a-u-")),
+            ("... [#Pr.#: $blö$]", Some("blö")),
+            ("... [#Pr.#: $checi-ch'en)$]", Some("checi-ch'en)")),
+            ("... [#Pr.#: $(fi-)$]", None),
+            ("... [#Pr.#: #fr.#]", None),
+            ("@FIER,@ $fiare,$ #s. n.#", None),
+        ];
+        for (definition, note) in cases {
+            assert_eq!(pronunciation(definition).as_deref(), note, "{definition}");
+        }
+        // the first note of each headword: DEX '98's, as the query gives it first
+        let notes = pronunciations([
+            ("radia".to_string(), "[#Pr.#: $-di-a$]".to_string()),
+            ("fier".to_string(), "@FIER,@".to_string()),
+            ("radia".to_string(), "[#Pr.#: $di-a$]".to_string()),
+            ("fiestă".to_string(), "[#Pr.#: $fi-es-$]".to_string()),
+        ]);
+        let notes: Vec<(&str, &str)> = notes.iter().map(|(h, n)| (h.as_str(), n.as_str())).collect();
+        assert_eq!(notes, [("fiestă", "fi-es-"), ("radia", "-di-a")]);
     }
 
     #[test]

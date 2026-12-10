@@ -17,8 +17,11 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 pub const LOCK: &str = "dexonline.lock";
 /// Where the archives are published: `RELEASES/<tag>/<tag>.tar.gz`.
 const RELEASES: &str = "https://github.com/mihaicezar/grafia-concisa/releases/download";
-/// The files of an export, in the archive's order.
-const FILES: [&str; 3] = ["date.txt", "known.txt", "records.tsv"];
+/// The files of an export, in the archive's order. `pin` packs all of them; an archive from
+/// before 2026-12 has no `dex-pronuntie.tsv`, and `cargo xtask diff` still unpacks it for an
+/// older commit, so `unpack` requires only the others (REQUIRED).
+const FILES: [&str; 4] = ["date.txt", "dex-pronuntie.tsv", "known.txt", "records.tsv"];
+const REQUIRED: [&str; 3] = ["date.txt", "known.txt", "records.tsv"];
 
 /// The export that `dexonline.lock` pins.
 #[derive(Clone, Debug, PartialEq)]
@@ -157,7 +160,8 @@ fn download(lock: &Lock, to: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Unpacks the files of an export from `archive` into `dir`; any other entry is an error.
+/// Unpacks the files of an export from `archive` into `dir`: every file of REQUIRED, and the
+/// others of FILES; any other entry, or one twice, is an error.
 fn unpack(archive: &Path, dir: &Path) -> Result<()> {
     fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let file = File::open(archive).with_context(|| format!("reading {}", archive.display()))?;
@@ -169,13 +173,18 @@ fn unpack(archive: &Path, dir: &Path) -> Result<()> {
         let Some(name) = path.to_str().filter(|name| FILES.contains(name)) else {
             bail!("{}: unexpected entry {}", archive.display(), path.display());
         };
+        ensure!(
+            !found.iter().any(|f| f == name),
+            "{}: holds {name} twice",
+            archive.display()
+        );
         let mut out = BufWriter::new(File::create(dir.join(name))?);
         io::copy(&mut entry, &mut out)?;
         out.flush()?;
         found.push(name.to_string());
     }
-    found.sort();
-    ensure!(found == FILES, "{}: holds {found:?}, not {FILES:?}", archive.display());
+    let missing: Vec<&str> = REQUIRED.into_iter().filter(|f| !found.iter().any(|x| x == f)).collect();
+    ensure!(missing.is_empty(), "{}: holds no {missing:?}", archive.display());
     Ok(())
 }
 
@@ -194,21 +203,7 @@ pub fn pin(root: &Path, dir: &Path) -> Result<()> {
     lock.name()?;
 
     let archive = root.join("data").join(format!("{name}.tar.gz"));
-    fs::create_dir_all(archive.parent().context("no data directory")?)?;
-    let mut gz = GzEncoder::new(BufWriter::new(File::create(&archive)?), Compression::best());
-    {
-        let mut tar = tar::Builder::new(&mut gz);
-        for file in FILES {
-            let bytes = fs::read(dir.join(file)).with_context(|| format!("reading {}", dir.join(file).display()))?;
-            let mut header = tar::Header::new_gnu();
-            header.set_size(bytes.len() as u64);
-            header.set_mode(0o644);
-            header.set_mtime(0);
-            tar.append_data(&mut header, file, &bytes[..])?;
-        }
-        tar.finish()?;
-    }
-    gz.finish()?.into_inner()?.sync_all()?;
+    pack(dir, &FILES, &archive)?;
 
     let lock = Lock {
         sha256: sha256(&mut File::open(&archive)?)?,
@@ -224,13 +219,34 @@ pub fn pin(root: &Path, dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Packs `files` of `dir` into `archive`, in their order, with only their bytes.
+fn pack(dir: &Path, files: &[&str], archive: &Path) -> Result<()> {
+    fs::create_dir_all(archive.parent().context("no data directory")?)?;
+    let mut gz = GzEncoder::new(BufWriter::new(File::create(archive)?), Compression::best());
+    {
+        let mut tar = tar::Builder::new(&mut gz);
+        for file in files {
+            let bytes = fs::read(dir.join(file)).with_context(|| format!("reading {}", dir.join(file).display()))?;
+            let mut header = tar::Header::new_gnu();
+            header.set_size(bytes.len() as u64);
+            header.set_mode(0o644);
+            header.set_mtime(0);
+            tar.append_data(&mut header, file, &bytes[..])?;
+        }
+        tar.finish()?;
+    }
+    gz.finish()?.into_inner()?.sync_all()?;
+    Ok(())
+}
+
 /// The notes of the release of the export of `date`, with dexonline's attribution.
 fn notes(date: &str) -> String {
     let year = date.split('-').next().unwrap_or_default();
     format!(
         "The records of [dexonline](https://dexonline.ro)'s database, data of {date}, as `grafia-pipeline export` \
-         writes them: `records.tsv` (the inflected forms), `known.txt` (the words the prefix rule checks against) \
-         and `date.txt` (the date of the data). `cargo xtask data` builds `grafia.dat` from them.\n\
+         writes them: `records.tsv` (the inflected forms), `known.txt` (the words the prefix rule checks against), \
+         `date.txt` (the date of the data) and `dex-pronuntie.tsv` (the pronunciation notes of DEX '98 and \
+         DEX '96, for the report of the rules). `cargo xtask data` builds `grafia.dat` from them.\n\
          \n\
          The data is dexonline's (© 2004-{year} dexonline, https://dexonline.ro), under the GNU General Public \
          License, version 2 or later.\n"
@@ -282,6 +298,84 @@ mod tests {
         let notes = super::notes("2026-11-11");
         assert!(notes.contains("data of 2026-11-11,"), "{notes}");
         assert!(notes.contains("© 2004-2026 dexonline"), "{notes}");
+    }
+
+    #[test]
+    fn archives() {
+        let dir = env::temp_dir().join(format!("xtask-archives-{}", std::process::id()));
+        // a run stopped halfway (cargo mutants) may have left it, and a process id comes back
+        let _ = fs::remove_dir_all(&dir);
+        let export = dir.join("export");
+        fs::create_dir_all(&export).unwrap();
+        for file in FILES.iter().chain(&["other.txt"]) {
+            fs::write(export.join(file), format!("{file}\n")).unwrap();
+        }
+        // (the files packed, the error of unpacking them, if any)
+        let cases: [(&[&str], Option<&str>); 5] = [
+            (&FILES, None),
+            (&REQUIRED, None), // an archive from before 2026-12
+            (
+                &["date.txt", "dex-pronuntie.tsv", "known.txt"],
+                Some("holds no [\"records.tsv\"]"),
+            ),
+            (
+                &["date.txt", "known.txt", "other.txt", "records.tsv"],
+                Some("unexpected entry other.txt"),
+            ),
+            (
+                &["date.txt", "known.txt", "known.txt", "records.tsv"],
+                Some("holds known.txt twice"),
+            ),
+        ];
+        for (i, (files, error)) in cases.into_iter().enumerate() {
+            let (archive, out) = (dir.join(format!("{i}.tar.gz")), dir.join(format!("{i}")));
+            pack(&export, files, &archive).unwrap();
+            match (unpack(&archive, &out), error) {
+                (Ok(()), None) => {
+                    for file in files {
+                        assert_eq!(fs::read_to_string(out.join(file)).unwrap(), format!("{file}\n"));
+                    }
+                    assert_eq!(fs::read_dir(&out).unwrap().count(), files.len());
+                }
+                (Err(e), Some(error)) => assert!(e.to_string().ends_with(error), "{e}"),
+                (got, _) => panic!("{files:?}: {got:?}"),
+            }
+        }
+        // the same files always give the same archive
+        let again = dir.join("again.tar.gz");
+        pack(&export, &FILES, &again).unwrap();
+        let same = fs::read(dir.join("0.tar.gz")).unwrap() == fs::read(&again).unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(same);
+    }
+
+    #[test]
+    fn pins() {
+        let root = env::temp_dir().join(format!("xtask-pin-{}", std::process::id()));
+        // a run stopped halfway (cargo mutants) may have left it, and a process id comes back
+        let _ = fs::remove_dir_all(&root);
+        let export = root.join("export");
+        fs::create_dir_all(&export).unwrap();
+        for file in FILES {
+            fs::write(
+                export.join(file),
+                if file == "date.txt" { "2026-12-08\n" } else { "x\n" },
+            )
+            .unwrap();
+        }
+        pin(&root, &export).unwrap();
+        let lock = Lock::read(&root).unwrap();
+        let archive = root.join("data").join("dexonline-2026-12-08.tar.gz");
+        let sha = sha256(&mut File::open(&archive).unwrap()).unwrap();
+        let notes = fs::read_to_string(root.join("data").join("dexonline-2026-12-08.md")).unwrap();
+        let unpacked = unpack(&archive, &root.join("unpacked"));
+        let files = fs::read_dir(root.join("unpacked")).map(|d| d.count());
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(lock.name().unwrap(), "dexonline-2026-12-08");
+        assert_eq!(lock.sha256, sha);
+        assert!(notes.contains("`dex-pronuntie.tsv`"), "{notes}");
+        unpacked.unwrap();
+        assert_eq!(files.unwrap(), FILES.len());
     }
 
     #[test]

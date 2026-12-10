@@ -23,9 +23,9 @@ exclude_re = [
     # -ee/-eie/-euri, so only the order of e, i, u matters (the test zzbeleẹ: e before u); the
     # report of grafia-pipeline also sorts its lemmas with it, which its own tests check
     # build: the map of current forms would also hold the forms of other lemmas, never looked up
-    'build\.rs:339:64: replace == with != in build',
-    'build\.rs:205:33: replace == with != in ro_order',
-    'build\.rs:206:47: replace \+ with \* in ro_order',
+    'build\.rs:350:64: replace == with != in build',
+    'build\.rs:216:33: replace == with != in ro_order',
+    'build\.rs:217:47: replace \+ with \* in ro_order',
     # code_hash: bytes[i * 1] is the / itself, which is no newline: the comment still ends at the
     # newline, and line_start stays true
     'lib\.rs:40:50: replace \+ with \* in code_hash',
@@ -36,5 +36,5 @@ exclude_re = [
     'replace && with \|\| in has_candidate',
     # xtask diff, changes: where old[i] != new[j], common[i][j] is the max of common[i + 1][j] and
     # common[i][j + 1], so common[i + 1][j] >= common[i][j] iff common[i + 1][j] >= common[i][j + 1]
-    'diff\.rs:295:87: replace \+ with \* in changes',
+    'diff\.rs:301:87: replace \+ with \* in changes',
 ]

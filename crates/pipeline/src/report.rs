@@ -7,10 +7,10 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt::Write;
 
-use grafia_concisa::build::{Fields, Record, reading_traced, ro_order};
+use grafia_concisa::build::{Fields, Record, iere_lemma, reading_traced, ro_order};
 use grafia_concisa::rules::{
-    DIGRAPHS, Origin, Rule, STEPS, SYLLABIFICATION_LINES, SYLLABIFICATIONS, Table, dexonline_cuts, iere_spelling,
-    long_infinitive, rule_pairs, step_name,
+    DIGRAPHS, Origin, Rule, STEPS, SYLLABIFICATION_LINES, SYLLABIFICATIONS, Table, dexonline_cuts, rule_pairs,
+    step_name,
 };
 
 /// At most this many words on a line of the report.
@@ -146,9 +146,8 @@ pub fn report(records: impl IntoIterator<Item = Record>, known: &HashSet<String>
             flags,
             ..
         } = record.fields();
-        if flags.contains("F") && long_infinitive(&lemma) {
-            let first = hyphenation.split(',').next().unwrap_or("").trim().to_string();
-            (lemma, hyphenation) = (iere_spelling(&lemma), iere_spelling(&first));
+        if let Some(iere) = iere_lemma(&lemma, &hyphenation, flags.contains("F")) {
+            (lemma, hyphenation) = iere;
         }
         let dex = lemmas.entry((lemma, hyphenation, flags.contains("V"))).or_default();
         *dex = *dex || flags.contains("D");
@@ -352,6 +351,27 @@ fn words(listed: &[&Listed]) -> String {
     shown.join(", ")
 }
 
+/// `text` with each `{pasi.yaml:name}` replaced by `pasi.yaml:` and the line of the step, and each
+/// `{file:pattern}` by `file:` and the line of the entry of that table whose first pattern it is,
+/// so that a comment added to a rule file, which moves the lines below it, breaks no test.
+#[cfg(test)]
+pub(crate) fn with_lines(text: &str) -> String {
+    use grafia_concisa::rules::TABLES;
+    let mut out = text.to_string();
+    for i in 0..STEPS.len() {
+        let (name, line) = step_name(i);
+        out = out.replace(&format!("{{pasi.yaml:{name}}}"), &format!("pasi.yaml:{line}"));
+    }
+    for table in TABLES {
+        for (e, entry) in table.entries.iter().enumerate() {
+            let placeholder = format!("{{{}:{}}}", table.file, entry.tipar[0]);
+            out = out.replace(&placeholder, &format!("{}:{}", table.file, table.line(e)));
+        }
+    }
+    assert!(!out.contains("yaml:{") && !out.contains(".yaml:}"), "{out}");
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -398,64 +418,69 @@ mod tests {
         let report = report(records, &HashSet::new(), "2026-11-11");
         assert!(report.contains("pe datele dexonline din 2026-11-11"));
         assert!(!report.contains("<details"), "no HTML");
+        // the line of the report that starts with `start`, and the whole line expected, each with
+        // the lines of the rules (with_lines)
+        let has = |start: &str, expected: &str| {
+            assert_eq!(line(&report, &with_lines(start)), with_lines(expected));
+        };
         // | rule | result | decided | DEX | compared | disagreements | DEX |
-        assert_eq!(
-            line(&report, "| ↳ `hiat-ea.yaml:16` `eal$`"),
-            "| ↳ `hiat-ea.yaml:16` `eal$` | hiat | 1 | 1 | 0 | 0 | 0 |"
+        has(
+            "| ↳ `{hiat-ea.yaml:eal$}` `eal$`",
+            "| ↳ `{hiat-ea.yaml:eal$}` `eal$` | hiat | 1 | 1 | 0 | 0 | 0 |",
         );
-        assert_eq!(
-            line(&report, "| ↳ `hiat-ea.yaml:27` `eat`"),
-            "| ↳ `hiat-ea.yaml:27` `eat` | hiat | 0 | 0 | 1 | 0 | 0 |"
+        has(
+            "| ↳ `{hiat-ea.yaml:eat}` `eat`",
+            "| ↳ `{hiat-ea.yaml:eat}` `eat` | hiat | 0 | 0 | 1 | 0 | 0 |",
         );
         // the step of a table: one row, before its entries
-        assert!(report.contains(
-            "| `pasi.yaml:72` „ea în neologisme”, tabelul `hiat-ea.yaml` | hiat | | | | | |\n| ↳ `hiat-ea.yaml:16`"
-        ));
+        assert!(report.contains(&with_lines(
+            "| `{pasi.yaml:ea în neologisme}` „ea în neologisme”, tabelul `hiat-ea.yaml` | hiat | | | | | |\n| ↳ `{hiat-ea.yaml:eal$}`"
+        )));
         assert_eq!(report.matches("tabelul `hiat-ea.yaml`").count(), 1);
-        assert_eq!(
-            line(&report, "| ↳ `diftong-ia.yaml:35` `piatr`"),
-            "| ↳ `diftong-ia.yaml:35` `piatr` | diftong | 1 | 1 | 0 | 0 | 0 |"
+        has(
+            "| ↳ `{diftong-ia.yaml:piatr}` `piatr`",
+            "| ↳ `{diftong-ia.yaml:piatr}` `piatr` | diftong | 1 | 1 | 0 | 0 | 0 |",
         );
-        assert_eq!(
-            line(&report, "| `pasi.yaml:156` „ie după labială sau palatală”"),
-            "| `pasi.yaml:156` „ie după labială sau palatală” | diftong | 0 | 0 | 7 | 3 | 2 |"
+        has(
+            "| `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”",
+            "| `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală” | diftong | 0 | 0 | 7 | 3 | 2 |",
         );
-        assert_eq!(
-            line(&report, "| `pasi.yaml:126` „-iere, infinitive lungi”"),
-            "| `pasi.yaml:126` „-iere, infinitive lungi” | hiat | 0 | 0 | 1 | 0 | 0 |"
+        has(
+            "| `{pasi.yaml:-iere, infinitive lungi}` „-iere, infinitive lungi”",
+            "| `{pasi.yaml:-iere, infinitive lungi}` „-iere, infinitive lungi” | hiat | 0 | 0 | 1 | 0 | 0 |",
         );
-        assert_eq!(
-            line(&report, "| `pasi.yaml:82` „-ii final la verbe”"),
-            "| `pasi.yaml:82` „-ii final la verbe” | hiat | 1 | 0 | 0 | 0 | 0 |"
+        has(
+            "| `{pasi.yaml:-ii final la verbe}` „-ii final la verbe”",
+            "| `{pasi.yaml:-ii final la verbe}` „-ii final la verbe” | hiat | 1 | 0 | 0 | 0 | 0 |",
         );
         // no pair ee: it decides none
-        assert_eq!(
-            line(&report, "| `pasi.yaml:29` „e-e”"),
-            "| `pasi.yaml:29` „e-e” | hiat | 0 | 0 | 0 | 0 | 0 |"
+        has(
+            "| `{pasi.yaml:e-e}` „e-e”",
+            "| `{pasi.yaml:e-e}` „e-e” | hiat | 0 | 0 | 0 | 0 | 0 |",
         );
-        assert!(report.contains("- `pasi.yaml:29` „e-e”\n"));
-        assert!(report.contains(
-            "### `pasi.yaml:156` „ie după labială sau palatală”: 3 leme, 2 DEX-MDA-DOOM\n\nRegula face perechea diftong; dexonline o face hiat.\n\n- **ie**, DEX-MDA-DOOM (2): `abietin` (a-bi-e-tin), `bielă` (bi-e-lă)\n- **ie**, celelalte (1): `megieșă` (me-gi-e-șă)\n"
-        ));
-        assert!(report.contains(
-            "### `diftong-ia.yaml:45` `miaz`: 1 lemă, 1 DEX-MDA-DOOM\n\nRegula face perechea diftong; dexonline o face hiat.\n\n- **ia**, DEX-MDA-DOOM (1): `miază` (mi-a-ză; silabisiri.yaml:"
-        ));
+        assert!(report.contains(&with_lines("- `{pasi.yaml:e-e}` „e-e”\n")));
+        assert!(report.contains(&with_lines(
+            "### `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”: 3 leme, 2 DEX-MDA-DOOM\n\nRegula face perechea diftong; dexonline o face hiat.\n\n- **ie**, DEX-MDA-DOOM (2): `abietin` (a-bi-e-tin), `bielă` (bi-e-lă)\n- **ie**, celelalte (1): `megieșă` (me-gi-e-șă)\n"
+        )));
+        assert!(report.contains(&with_lines(
+            "### `{diftong-ia.yaml:miaz}` `miaz`: 1 lemă, 1 DEX-MDA-DOOM\n\nRegula face perechea diftong; dexonline o face hiat.\n\n- **ia**, DEX-MDA-DOOM (1): `miază` (mi-a-ză; silabisiri.yaml:"
+        )));
         // complete syllabifications first
-        assert_eq!(
-            line(&report, "- `hiat-ea.yaml:27` `eat` ("),
-            "- `hiat-ea.yaml:27` `eat` (1): `laureat` (la-u-re-at)"
+        has(
+            "- `{hiat-ea.yaml:eat}` `eat` (",
+            "- `{hiat-ea.yaml:eat}` `eat` (1): `laureat` (la-u-re-at)",
         );
-        assert_eq!(
-            line(&report, "- `pasi.yaml:156` „ie după labială sau palatală” ("),
-            "- `pasi.yaml:156` „ie după labială sau palatală” (3): `piept` (piept), `fierar` (fie-), `piemont` (pie-)"
+        has(
+            "- `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală” (",
+            "- `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală” (3): `piept` (piept), `fierar` (fie-), `piemont` (pie-)",
         );
-        assert_eq!(
-            line(&report, "- `pasi.yaml:126` „-iere, infinitive lungi” ("),
-            "- `pasi.yaml:126` „-iere, infinitive lungi” (1): `apreciere` (a-pre-ci-e-re)"
+        has(
+            "- `{pasi.yaml:-iere, infinitive lungi}` „-iere, infinitive lungi” (",
+            "- `{pasi.yaml:-iere, infinitive lungi}` „-iere, infinitive lungi” (1): `apreciere` (a-pre-ci-e-re)",
         );
-        assert_eq!(
-            line(&report, "- `diftong-ia.yaml:24` `ghia` ("),
-            "- `diftong-ia.yaml:24` `ghia` (1): `ghiară` (ghia-ră)"
+        has(
+            "- `{diftong-ia.yaml:ghia}` `ghia` (",
+            "- `{diftong-ia.yaml:ghia}` `ghia` (1): `ghiară` (ghia-ră)",
         );
     }
 
