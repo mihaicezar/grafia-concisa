@@ -1,9 +1,10 @@
 //! `grafia-pipeline explain WORD…`: for each record of a word, in Romanian, its lemma, the lemma's
-//! dexonline syllabification and a link to its dexonline page, what decided each pair of vowels
+//! dexonline syllabification, its pronunciation note of DEX '98 or DEX '96, and a link to its
+//! dexonline page, what decided each pair of vowels
 //! (a file and its line, dexonline, or a step), the row of the derivation that gives the form's
 //! pairs from the lemma's, and its spelling; then the word's spellings in the database, the
 //! default first. It reads only the export.
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 use grafia_concisa::build::{Fields, Record, Tables, build, reading_traced, readings, spelled_from};
@@ -14,8 +15,14 @@ use grafia_concisa::rules::{
 
 use crate::report::{counted, origin_name, result};
 
-/// The explanation of each of `words`, from the export's records and known words.
-pub fn explain(records: &[Record], known: &HashSet<String>, words: &[String]) -> String {
+/// The explanation of each of `words`, from the export's records, its known words and the
+/// pronunciation notes of DEX '98/'96 by headword.
+pub fn explain(
+    records: &[Record],
+    known: &HashSet<String>,
+    notes: &HashMap<String, String>,
+    words: &[String],
+) -> String {
     let (tables, _) = build(records.iter().cloned(), known);
     let fields: Vec<Fields> = records.iter().map(Record::fields).collect();
     let mut out = String::new();
@@ -42,7 +49,7 @@ pub fn explain(records: &[Record], known: &HashSet<String>, words: &[String]) ->
             unknown(&mut out, &word, &tables, known);
         }
         for (f, dex) in seen {
-            record(&mut out, f, dex, known);
+            record(&mut out, f, dex, known, notes);
         }
         spellings(&mut out, &word, &tables);
         out += "\n";
@@ -51,7 +58,7 @@ pub fn explain(records: &[Record], known: &HashSet<String>, words: &[String]) ->
 }
 
 /// What a record says of its form.
-fn record(out: &mut String, f: &Fields, dex: bool, known: &HashSet<String>) {
+fn record(out: &mut String, f: &Fields, dex: bool, known: &HashSet<String>, notes: &HashMap<String, String>) {
     let verb = f.flags.contains("V");
     let mut about = vec![format!("lema {}", f.lemma)];
     if verb {
@@ -87,6 +94,9 @@ fn record(out: &mut String, f: &Fields, dex: bool, known: &HashSet<String>) {
     if let Some((_, _, current)) = obsolete(&spelling.lemma) {
         let _ = writeln!(out, "    lemă învechită; lema actuală e {current}");
     }
+    // of the lemma as it is syllabified: a long infinitive in -iare as its -iere form
+    let note = notes.get(&spelling.lemma).map_or("—", String::as_str);
+    let _ = writeln!(out, "    pronunția din DEX '98/'96: {note}");
 
     let (lemma, hyph) = (&spelling.lemma, &spelling.hyphenation);
     let readings = readings(lemma, hyph, verb, known);
@@ -279,9 +289,13 @@ mod tests {
             // a name of ee.yaml: nume, whose genitive the build adds
             Record::new(&["Andreea", "Andreea", "", "S"]),
         ];
+        // the notes of DEX '98/'96: apreciare's is that of its -iere form
+        let notes = [("fier", "fier"), ("apreciere", "-ci-e-"), ("apreciare", "-ci-a-")];
+        let notes = notes.map(|(w, n)| (w.to_string(), n.to_string())).into();
         let text = explain(
             &records,
             &HashSet::new(),
+            &notes,
             &[
                 "Fierului".into(),
                 "sfiește".into(),
@@ -307,6 +321,7 @@ mod tests {
 fierului
   lema fier, DEX-MDA-DOOM: https://dexonline.ro/definitie/fier
     silabisirea din dexonline: —
+    pronunția din DEX '98/'96: fier
     silabisirea lemei: fier (regulile)
       ie: diftong, de `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”
     forma fierului, din lemă:
@@ -317,6 +332,7 @@ fierului
 sfiește
   lema sfii, verb: https://dexonline.ro/definitie/sfii
     silabisirea din dexonline: —
+    pronunția din DEX '98/'96: —
     silabisirea lemei: sfi-i (regulile)
       ii: hiat, de `{pasi.yaml:-ii final la verbe}` „-ii final la verbe”
     forma sfiește, din lemă:
@@ -328,6 +344,7 @@ apreciarea
   lema apreciare, DEX-MDA-DOOM: https://dexonline.ro/definitie/apreciare
     silabisirea din dexonline: a-pre-ci-a-re
     infinitiv lung în -iare: se scrie ca aprecierea, din lema apreciere
+    pronunția din DEX '98/'96: -ci-e-
     silabisirea lemei: a-pre-ci-e-re (dexonline)
       ie: hiat, de dexonline
     forma aprecierea, din lemă:
@@ -347,11 +364,13 @@ fierăruși
 miază
   lema miază, DEX-MDA-DOOM: https://dexonline.ro/definitie/miază
     silabisirea din dexonline: mi-a-ză
+    pronunția din DEX '98/'96: —
     silabisirea lemei: mia-ză (silabisiri.yaml); celelalte: mi-a-ză
       ia: diftong, de `silabisiri.yaml:{miază}`
     grafia: mėză, miază
   lema miază, DEX-MDA-DOOM: https://dexonline.ro/definitie/miază
     silabisirea din dexonline: mia-ză
+    pronunția din DEX '98/'96: —
     silabisirea lemei: mia-ză (silabisiri.yaml); celelalte: mi-a-ză
       ia: diftong, de `silabisiri.yaml:{miază}`
     grafia: mėză, miază
@@ -362,12 +381,14 @@ piei
   lema piele, DEX-MDA-DOOM: https://dexonline.ro/definitie/piele
     silabisirea din dexonline: —
     forma e în silabisiri.yaml: e propria ei lemă
+    pronunția din DEX '98/'96: —
     silabisirea lemei: piei (silabisiri.yaml); celelalte: pi-ei
       ie: diftong, de `silabisiri.yaml:{piei}`
     grafia: pẹi, piei
   lema pia: https://dexonline.ro/definitie/pia
     silabisirea din dexonline: —
     forma e în silabisiri.yaml: e propria ei lemă
+    pronunția din DEX '98/'96: —
     silabisirea lemei: piei (silabisiri.yaml); celelalte: pi-ei
       ie: diftong, de `silabisiri.yaml:{piei}`
     grafia: pẹi, piei
@@ -378,6 +399,7 @@ alineează
   lema alinea, verb: https://dexonline.ro/definitie/alinea
     silabisirea din dexonline: —
     lemă învechită; lema actuală e alinia
+    pronunția din DEX '98/'96: —
     silabisirea lemei: a-li-ne-a (invechite.yaml)
       ea: hiat, de `invechite.yaml:{alinea}`
     forma alineează, din lemă:
@@ -388,6 +410,7 @@ alineează
 boiească
   lema boiesc, DEX-MDA-DOOM: https://dexonline.ro/definitie/boiesc
     silabisirea din dexonline: —
+    pronunția din DEX '98/'96: —
     silabisirea lemei: boiesc (regulile)
       ie: diftong, de `{pasi.yaml:ie, ia la început sau după vocală}` „ie, ia la început sau după vocală”
     forma boiească, din lemă:
@@ -398,6 +421,7 @@ boiească
 gingiea
   lema gingiea, DEX-MDA-DOOM: https://dexonline.ro/definitie/gingiea
     silabisirea din dexonline: —
+    pronunția din DEX '98/'96: —
     silabisirea lemei: gingiea (regulile)
     iea: grafia veche iea, scrisă iė: un i și diftongul ia
     grafia: gingiė
@@ -412,6 +436,7 @@ vieață
 hygiea
   lema hygiea: https://dexonline.ro/definitie/hygiea
     silabisirea din dexonline: —
+    pronunția din DEX '98/'96: —
     silabisirea lemei: hygiea (regulile)
     iea: păstrat așa, de `invechite.yaml: iea_pastrate`
     grafia: hygiea
@@ -420,6 +445,7 @@ hygiea
 bombeurile
   lema bombeu: https://dexonline.ro/definitie/bombeu
     silabisirea din dexonline: —
+    pronunția din DEX '98/'96: —
     silabisirea lemei: bombeu (regulile)
     grafia: bombeurile
   grafia implicită: bombeurile

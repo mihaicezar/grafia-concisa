@@ -16,7 +16,7 @@ mod records;
 mod report;
 mod seed;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -42,9 +42,9 @@ enum Command {
         out: PathBuf,
     },
     /// Write the report of the fallback rules, in Romanian: what each step and each entry of a
-    /// table decides, and how the rules alone compare with dexonline
+    /// table decides, and how the rules alone compare with dexonline and with DEX '98/'96's notes
     Report {
-        /// The export: records.tsv, known.txt and date.txt
+        /// The export: records.tsv, known.txt, date.txt and dex-pronuntie.tsv
         #[arg(long, value_name = "DIR")]
         export: PathBuf,
         #[arg(long, default_value = "data/raport.md")]
@@ -53,7 +53,7 @@ enum Command {
     /// Explain, in Romanian, what gives each word its spelling: its records, the source of each
     /// cut, and the derivation of the form from its lemma
     Explain {
-        /// The export: records.tsv and known.txt
+        /// The export: records.tsv, known.txt and dex-pronuntie.tsv
         #[arg(long, value_name = "DIR")]
         export: PathBuf,
         #[arg(required = true)]
@@ -143,7 +143,8 @@ fn main() -> Result<()> {
             let records = read(&export.join("records.tsv"))?;
             let known = records::known_from_text(&read(&export.join("known.txt"))?);
             let date = records::date_from_text(&read(&export.join("date.txt"))?)?;
-            let text = report::report(records::from_text(&records)?, &known, &date);
+            let notes = notes(&export)?;
+            let text = report::report(records::from_text(&records)?, &known, &notes, &date);
             if let Some(dir) = out.parent() {
                 fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
             }
@@ -154,7 +155,7 @@ fn main() -> Result<()> {
         Command::Explain { export, words } => {
             let records: Vec<_> = records::from_text(&read(&export.join("records.tsv"))?)?.collect();
             let known = records::known_from_text(&read(&export.join("known.txt"))?);
-            print!("{}", explain::explain(&records, &known, &words));
+            print!("{}", explain::explain(&records, &known, &notes(&export)?, &words));
             Ok(())
         }
         Command::Seed { out } => {
@@ -166,6 +167,12 @@ fn main() -> Result<()> {
 
 fn read(path: &Path) -> Result<String> {
     fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))
+}
+
+/// The pronunciation notes of DEX '98/'96 of an export, which every export since 2026-12 has.
+fn notes(export: &Path) -> Result<HashMap<String, String>> {
+    let path = export.join("dex-pronuntie.tsv");
+    records::notes_from_text(&read(&path)?).with_context(|| path.display().to_string())
 }
 
 /// Writes the data file atomically, then prints its size and the build's stats.
