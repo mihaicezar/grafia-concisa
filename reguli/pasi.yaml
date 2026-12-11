@@ -23,8 +23,11 @@
 #   la un pas cu doar: verb, sunt infinitive de verbe;
 # - contraexemple: cuvinte cu literele unui tipar, sau cu un prefix, pe care o condiție le exclude
 #   (obligatorii cu non_ante, non_post, non_prefixe, rest_cunoscut și doar).
+# - reper_dex: leme DEX-MDA-DOOM pe care le desparte la fel silabisirea din dexonline (a DOOM)
+#   sau, unde ea nu cuprinde perechea, nota de pronunție din DEX '98/'96: dovezile pasului
+#   (ale unui pas cu tabel sunt în intrările tabelului). Nu schimbă nicio grafie.
 # Ultimul pas nu are nicio condiție, așa că orice pereche e decisă. cargo test verifică fiecare
-# exemplu și contraexemplu.
+# exemplu și contraexemplu, iar cargo xtask reguli și fiecare reper_dex, pe datele dexonline.
 
 - pas: e-e
   tipar: [ee]
@@ -50,12 +53,14 @@
             radioaliniament, aeroamfibie, agroalimentar, electroacustic, hidroagregat,
             termoacustic, geoacustic, protoistorie, socioafectiv, psihoanalitic, stereoautograf]
   contraexemple: [neam, autoare, coace, reazem, preacurat]   # rest prea scurt sau necunoscut; prea
+  reper_dex: [autoaprindere, antiaerian]
 
 - pas: -ient
   tipar: [ient, ienț]
   post: [a, ă, e, i, $]
   rezultat: hiat
   exemple: [client, ambient, clientelă, ambienta, eficientă, ambiente, eficientiza, experiență, consciență]   # nu farniente: far-nien-te în dexonline
+  reper_dex: [ambient, conștient]
 
 - pas: -abil
   tipar: [iabil, eabil]
@@ -63,11 +68,13 @@
   rezultat: hiat
   exemple: [fiabil, agreabil]
   contraexemple: [debreiabil]   # după o vocală, ca verbul: de-bre-ia
+  reper_dex: [agreabil, fiabil]
 
 - pas: bi-en
   tipar: [^bien]
   rezultat: hiat
   exemple: [bienal]
+  reper_dex: [bienal]
 
 - pas: ea în neologisme
   tipar: [ea]
@@ -92,12 +99,14 @@
   ante: [^, V]
   rezultat: diftong
   exemple: [iarbă, femeie, tăia, tăiere, înmuiere, boiereasă, ciocoiesc, brâie]
+  reper_dex: [boier, ambreiaj]
 
 - pas: ie, ia final după consoană
   tipar: [ie$, ia$]
   ante: [C]
   rezultat: hiat
   exemple: [familie, vie, istoria]
+  reper_dex: [ablație, abreviație]
 
 - pas: -iare care nu e infinitiv lung
   tipar: [iare$]
@@ -116,12 +125,14 @@
   ante: [C]
   rezultat: hiat
   exemple: [apropiat, pian, social, specializat, glaciar, variare, deviant, bianual]
+  reper_dex: [absidial, acraniat]
 
 - pas: -iere nativ
   tipar: [^mier, ^înmier, ^fier, ^pier]
   post: [e$, ea$, i$, ii$, ile$, ilor$]
   rezultat: diftong
   exemple: [miere, mierea, mierii, mierile, mierilor, înmiere, fiere, pieri]
+  reper_dex: [fiere]
 
 - pas: -iere, infinitive lungi
   tipar: [ier]
@@ -130,6 +141,7 @@
   rezultat: hiat
   exemple: [copiere, xerocopiere, apreciere, veghiere, învierea, schierea, copieri, copierii,
             copierile, copierilor, aprecierilor]
+  reper_dex: [înviere, junghiere]
 
 - pas: -ier, -ieră, -iereasă
   tipar: [ier]
@@ -140,12 +152,14 @@
   exemple: [plumier, bărbier, banchier, legumieră, rachiereasă, pompiereasă, pompiereasa,
             rachierese, rachieresei, rachieresele, rachiereselor]
   contraexemple: [fier, zbier]
+  reper_dex: [fermier, crupier]
 
 - pas: -iesc
   tipar: [iesc$]
   ante: [L, P]
   rezultat: hiat
   exemple: [fiesc, zapciesc, surugiesc]   # adjectivele în -iesc
+  reper_dex: [fiesc]
 
 - pas: ie în neologisme
   tipar: [ie]
@@ -158,13 +172,16 @@
   ante: [L, P]
   rezultat: diftong
   exemple: [fier, piept, pieptene, biet, vierme, măcieș, megieșa, chiem, ghieț]
+  reper_dex: [fierar, fierbe]
 
 - pas: ie după altă consoană
   tipar: [ie]
   ante: [C]
   rezultat: hiat
   exemple: [prieten, cartier]
+  reper_dex: [alienat]
 
 - pas: restul
   rezultat: diftong
   exemple: [soare, seară]
+  reper_dex: [acreală]

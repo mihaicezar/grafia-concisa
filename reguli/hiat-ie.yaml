@@ -10,23 +10,31 @@
 # - exemple: cuvinte pe care le decide intrarea;
 # - contraexemple: cuvinte cu literele unui tipar, pe care contextele sau ^, $ le exclud
 #   (obligatorii cu non_ante și non_post).
-# Prima intrare care se aplică decide. cargo test verifică fiecare exemplu și contraexemplu.
+# - reper_dex: leme DEX-MDA-DOOM pe care le desparte la fel silabisirea din dexonline (a DOOM)
+#   sau, unde ea nu cuprinde perechea, nota de pronunție din DEX '98/'96: dovezile intrării.
+#   Nu schimbă nicio grafie.
+# Prima intrare care se aplică decide. cargo test verifică fiecare exemplu și contraexemplu, iar
+# cargo xtask reguli și fiecare reper_dex, pe datele dexonline.
 
 - tipar: [gien, pieton, cviet, societ, soviet, vien]
   exemple: [igienă, pieton, cvietism, societar, sovietism, sovietic, vienez]
+  reper_dex: [igienă, pieton]
 
 # nu miel, mielușor
 - tipar: [miel]
   post: [o, in, it, ie]
   exemple: [mielom, demielinizare, mielită, poliomielită, amielie]
   contraexemple: [miel, mielușor]
+  reper_dex: [mielită]
 
 # -ietor, -ietoare
 - tipar: [ietor, ietoar]
   exemple: [așchietor, așchietoare]
+  reper_dex: [îmbietor]
 
 # nu zbiera, nici biert
 - tipar: [bier]
   non_ante: [^, z, s]
   exemple: [bărbierit, corăbierie]
   contraexemple: [zbiera, zbieret, sbiera, biert]
+  reper_dex: [bărbieresc]

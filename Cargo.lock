@@ -603,6 +603,7 @@ dependencies = [
  "clap",
  "flate2",
  "grafia-concisa",
+ "grafia-reguli",
  "mysql",
  "ureq",
 ]

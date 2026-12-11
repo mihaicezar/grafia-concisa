@@ -7,7 +7,7 @@ use marked_yaml::types::{MarkedMappingNode, MarkedSequenceNode};
 use crate::yaml::{At, File, VOWELS, duplicates, join, node_at, value};
 use crate::{
     CLASE, CONTEXTS, CONTRAEXEMPLE, EXEMPLE, Entry, GIVEN_CLASSES, LEME, LISTS, Level, List, Message, Obsolete, PASI,
-    Rules, SILABISIRI, Shape, Step, TABLES, TIPAR, Table, Texts, Value, files, is_yaml, list, table,
+    REPER_DEX, Rules, SILABISIRI, Shape, Step, TABLES, TIPAR, Table, Texts, Value, files, is_yaml, list, table,
 };
 
 /// The rules of the files in `texts`, by name (None: a file that couldn't be read, already in
@@ -181,14 +181,14 @@ fn entries(f: &mut File, seq: &MarkedSequenceNode, t: &Table) -> Vec<Entry> {
             f.error(
                 node_at(item),
                 format!(
-                    "o intrare are cheile {TIPAR}, {}, {EXEMPLE} și {CONTRAEXEMPLE}.",
+                    "o intrare are cheile {TIPAR}, {}, {EXEMPLE}, {CONTRAEXEMPLE} și {REPER_DEX}.",
                     CONTEXTS.join(", ")
                 ),
             );
             continue;
         };
         let (line, col) = map.keys().next().map_or(node_at(item), |k| value(k).at());
-        let optional: Vec<&'static str> = CONTEXTS.iter().copied().chain([CONTRAEXEMPLE]).collect();
+        let optional: Vec<&'static str> = CONTEXTS.iter().copied().chain([CONTRAEXEMPLE, REPER_DEX]).collect();
         let fields = f.fields(map, &[TIPAR, EXEMPLE], &optional, (line, col));
         let entry = entry(f, &fields, (line, col));
         // the excluding contexts need words that they exclude
@@ -233,6 +233,7 @@ fn entry(f: &mut File, fields: &Fields, (line, col): At) -> Entry {
         contexts: CONTEXTS.map(&mut list),
         exemple: list(EXEMPLE),
         contraexemple: list(CONTRAEXEMPLE),
+        reper_dex: list(REPER_DEX),
     }
 }
 
@@ -259,7 +260,7 @@ fn check_entry(f: &mut File, entry: &Entry) {
             f.pattern(item, key);
         }
     }
-    for w in entry.exemple.iter().chain(&entry.contraexemple) {
+    for w in entry.exemple.iter().chain(&entry.contraexemple).chain(&entry.reper_dex) {
         if f.letters(w, false) {
             f.inner_i(w);
         }
@@ -321,7 +322,7 @@ fn clase(f: &mut File, map: &MarkedMappingNode) -> Vec<(Value, Vec<Value>)> {
 
 /// The keys of a step: the required ones, then the others.
 const STEP_REQUIRED: [&str; 2] = ["pas", "rezultat"];
-const STEP_OPTIONAL: [&str; 12] = [
+const STEP_OPTIONAL: [&str; 13] = [
     TIPAR,
     "ante",
     "non_ante",
@@ -334,6 +335,7 @@ const STEP_OPTIONAL: [&str; 12] = [
     "tabel",
     EXEMPLE,
     CONTRAEXEMPLE,
+    REPER_DEX,
 ];
 
 /// `pasi.yaml`: the steps, in order, each with the checks of an entry of a table and what each
@@ -550,7 +552,7 @@ fn step(f: &mut File, fields: &Fields, at: At) -> Step {
                 }
             }
         }
-        for k in [EXEMPLE, CONTRAEXEMPLE] {
+        for k in [EXEMPLE, CONTRAEXEMPLE, REPER_DEX] {
             if let Some(at) = key_at(k) {
                 f.error(at, format!("un pas cu tabel nu are „{k}”: le au intrările tabelului."));
             }

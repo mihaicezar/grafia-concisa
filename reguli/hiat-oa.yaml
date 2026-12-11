@@ -10,8 +10,13 @@
 # - exemple: cuvinte pe care le decide intrarea;
 # - contraexemple: cuvinte cu literele unui tipar, pe care contextele sau ^, $ le exclud
 #   (obligatorii cu non_ante și non_post).
-# Prima intrare care se aplică decide. cargo test verifică fiecare exemplu și contraexemplu.
+# - reper_dex: leme DEX-MDA-DOOM pe care le desparte la fel silabisirea din dexonline (a DOOM)
+#   sau, unde ea nu cuprinde perechea, nota de pronunție din DEX '98/'96: dovezile intrării.
+#   Nu schimbă nicio grafie.
+# Prima intrare care se aplică decide. cargo test verifică fiecare exemplu și contraexemplu, iar
+# cargo xtask reguli și fiecare reper_dex, pe datele dexonline.
 
 - tipar: [coagul, coabit, coaliț, coaliz, zoar$]
   exemple: [coagulat, coabita, coaliție, coalizat, protozoar, cazoar]
   contraexemple: [mozoară]
+  reper_dex: [coagul, protozoar]

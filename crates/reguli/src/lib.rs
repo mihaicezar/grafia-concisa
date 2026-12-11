@@ -100,6 +100,9 @@ pub const TIPAR: &str = "tipar";
 pub const CONTEXTS: [&str; 4] = ["ante", "non_ante", "post", "non_post"];
 pub const EXEMPLE: &str = "exemple";
 pub const CONTRAEXEMPLE: &str = "contraexemple";
+/// The key of the dexonline lemmas that back an entry of a table or a step: checked against the
+/// data (`grafia-pipeline check`), and compiled into nothing, so `RULES_HASH` doesn't see it.
+pub const REPER_DEX: &str = "reper_dex";
 
 /// The rule files, in the order of their messages, which is also the order they are read in:
 /// `SILABISIRI`, `LEME`'s file, the files of `LISTS`, `CLASE` (which the contexts of the steps
@@ -176,6 +179,9 @@ pub struct Entry {
     pub exemple: Vec<Value>,
     /// Words that hold a pattern, but which its contexts or anchors exclude.
     pub contraexemple: Vec<Value>,
+    /// DEX-MDA-DOOM lemmas whose dexonline syllabification, or else DEX '98/'96 note, cuts the
+    /// pairs it decides as it does.
+    pub reper_dex: Vec<Value>,
 }
 
 /// A step of `pasi.yaml`: where it starts (its first key), its name, its patterns, contexts and
@@ -341,4 +347,39 @@ pub fn load_texts(texts: &BTreeMap<String, String>) -> (Option<Rules>, Vec<Messa
         .map(|(name, text)| (name.clone(), Some(text.clone())))
         .collect();
     files::read(&texts, Vec::new(), "reguli")
+}
+
+/// "1 eroare", "2 erori", "20 de erori": Romanian puts "de" after numbers ending in 00 or 20 to 99.
+pub fn count(n: usize, one: &str, many: &str) -> String {
+    match n {
+        1 => format!("1 {one}"),
+        n if n % 100 == 0 && n > 0 || n % 100 >= 20 => format!("{n} de {many}"),
+        n => format!("{n} {many}"),
+    }
+}
+
+/// Prints each message, and, with `GITHUB_ACTIONS` set (in CI), also as an annotation, which
+/// GitHub shows on that line of the pull request's files; then a line with their count, for the
+/// directory `shown` (reguli/: fără erori, 2 avertismente.). True if none is an error.
+pub fn print(messages: &[Message], shown: &str) -> bool {
+    let github = std::env::var_os("GITHUB_ACTIONS").is_some();
+    for m in messages {
+        println!("{m}");
+        if github {
+            println!("{}", m.annotation());
+        }
+    }
+    let errors = messages.iter().filter(|m| m.level == Level::Error).count();
+    let warnings = messages.len() - errors;
+    let warnings = if warnings > 0 {
+        format!(", {}", count(warnings, "avertisment", "avertismente"))
+    } else {
+        String::new()
+    };
+    if errors == 0 {
+        println!("{shown}/: fără erori{warnings}.");
+    } else {
+        println!("{shown}/: {}{warnings}.", count(errors, "eroare", "erori"));
+    }
+    errors == 0
 }

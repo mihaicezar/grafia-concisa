@@ -233,6 +233,7 @@ The steps of the fallback rules are `pasi.yaml`, a list of steps, in order (see 
 | `rezultat` | yes | `hiat` (two syllables) or `diftong` (one; for vowels that make no digraph, simply no cut) |
 | `exemple` | unless `tabel` | the words the step decides; a step with `tabel` has none, since the entries of its table have them |
 | `contraexemple` | with `non_ante`, `non_post`, `non_prefixe`, `rest_cunoscut` or `doar`; never with `tabel` | words that hold the letters of a pattern, or start with a prefix, but which a condition excludes |
+| `reper_dex` | no; never with `tabel` | the dexonline lemmas that back the step (see the data checks below) |
 
 ```yaml
 - pas: -ier, -ieră, -iereasă
@@ -267,6 +268,7 @@ An entry applies to a pair of vowels when one of its patterns holds both vowels,
 | `non_post` | no | just after the pattern is none of these, written as in `post` |
 | `exemple` | yes | the words the entry decides |
 | `contraexemple` | with `non_ante` or `non_post` | words that hold the letters of a pattern, but which its contexts, or its `^` or `$`, exclude |
+| `reper_dex` | no | the dexonline lemmas that back the entry: DEX-MDA-DOOM lemmas that dexonline's syllabification, which is DOOM's, cuts as the entry does (see the data checks below) |
 
 ```yaml
 - tipar: [ghia]
@@ -280,17 +282,17 @@ The format:
 - YAML 1.2, in UTF-8, with or without a byte order mark. A file maps its keys to their values (`silabisiri.yaml` maps words, `clase.yaml` classes), and every key is required, except in a table or in `pasi.yaml`, a list of entries or steps, each mapping its keys to their values. A list is written `[a, b]`, or one `- a` per line. Every value is text: `n`, `no`, `on` and `true` are words, not booleans.
 - Keys are lowercase ASCII with `_`, except the classes of `clase.yaml`, a capital each. Words are written in lower case, in the standard orthography: NFC, ș/ț with a comma below, â inside words.
 - Order is kept where it matters: the syllabifications of a word and the lemmas of `leme`, the first being the default; the steps of `pasi.yaml` and the entries of a table, the first that applies deciding.
-- `#` starts a comment. Comments explain; they never change a spelling, and the data file's rules don't include them, nor the examples and counterexamples of the steps and of the tables, nor the names of the steps (see *Data*).
+- `#` starts a comment. Comments explain; they never change a spelling, and the data file's rules don't include them, nor the examples, counterexamples and `reper_dex` of the steps and of the tables, nor the names of the steps (see *Data*).
 - Anchors (`&`), tags (`!`) and a second document (`---`, `...`) are not used.
 
 The loading checks run when the core is built, which an error stops, and with `cargo run -p grafia-reguli`, which in CI also shows each message on its line of the pull request. A message gives the file, the line and the column, in Romanian: `reguli/ee.yaml:3:30: eroare: „zoş” are ş cu sedilă; scrie ș, cu virgulă.` They check:
 - the YAML syntax; the keys, none unknown, repeated or missing; the type of each value (a list, a word, `true` or `false`), and that none is empty, an empty value being reported at its key; that `silabisiri.yaml`, `pasi.yaml` and the tables are not empty; and that each YAML file of `reguli/` is a rule file (the other files, hidden or not in .yaml/.yml, such as .DS_Store or an editor's backup, are left alone);
 - the characters: an error for ş/ţ with a cedilla, ã, a decomposed letter, a capital other than a class of a context, a space, a hyphen outside a syllabification, a `^` or a `$` other than those of a pattern or a context above, and any other character outside the Romanian alphabet; a warning for î inside a word (*neînțeles* is right);
-- no word twice in a list, no syllabification twice for a word, no lemma twice in `leme`; in an entry of a table or a step, no pattern, prefix, item or word twice in its list, and no word both in `exemple` and in `contraexemple`; no letter twice in a class;
+- no word twice in a list, no syllabification twice for a word, no lemma twice in `leme`; in an entry of a table or a step, no pattern, prefix, item or word twice in its list (`reper_dex` included), and no word both in `exemple` and in `contraexemple`; no letter twice in a class;
 - each word as the table of the lists says, and each pattern of a table holding the table's pair;
 - the classes: each named by a single capital other than C and V, with letters and digraphs of at most two letters; a capital of a context is C, V or a class of `clase.yaml`;
 - the steps: `rezultat` is `hiat` or `diftong`, `doar` is `verb`, `rest_cunoscut` a number of letters; `prefixe` asks for `rest_cunoscut` and takes no `tipar` and no context, `rest_cunoscut` and `non_prefixe` ask for `prefixe`, and a context asks for a `tipar`; each pattern of a step holds two vowels side by side; `exemple` is required unless `tabel`, and `contraexemple` with `non_ante`, `non_post`, `non_prefixe`, `rest_cunoscut` or `doar`; no name twice;
-- the tables of the steps: a step with `tabel` names a table, holds its pair in a pattern, has its result, and has no `exemple` or `contraexemple`; each table is named by exactly one step;
+- the tables of the steps: a step with `tabel` names a table, holds its pair in a pattern, has its result, and has no `exemple`, `contraexemple` or `reper_dex`; each table is named by exactly one step;
 - the last step: it has no `tipar`, `prefixe`, context, `doar` or `tabel`, so that every pair is decided.
 
 The rules checks run with the tests, `cargo test`, and with `cargo xtask reguli`, which runs the loading checks first; in CI they too show each message on its line. They decide the pairs of vowels of each example and counterexample of a step or of an entry of a table by the fallback rules alone, with no explicit syllabification and no dexonline (the examples of a step with `doar: verb` as verb infinitives, every other word as no verb), and check that:
@@ -298,9 +300,13 @@ The rules checks run with the tests, `cargo test`, and with `cargo xtask reguli`
 - each word of `contraexemple` has a pair that the letters of a pattern hold, or that follows a prefix, and the entry or the step applies to none of these pairs, which the rules all cut the other way;
 - each pattern, each prefix, and each item of `ante` and `post` decides a word of `exemple`, and each item of `non_ante`, `non_post` and `non_prefixe` excludes a word of `contraexemple`.
 
+The data checks run on an export of dexonline's records (see *Data*), with `grafia-pipeline check`, and with `grafia-pipeline build` before it builds the data file, which an error stops; `cargo xtask reguli` runs them on the pinned export after the rules checks, and CI shows each message on its line of the pull request. They check:
+- each word of `reper_dex`: it is a DEX-MDA-DOOM lemma (a long infinitive in -iare read as its -iere form), and the entry or the step decides, by the fallback rules alone, at least one of its pairs that can change a spelling (ie, ia, ea, oa, and the final ii of a verb); each of these pairs is covered by the dexonline syllabification of one of its DEX-MDA-DOOM lexemes or, where none covers it, by its pronunciation note of DEX '98, or else DEX '96 (`[Pr.: …]`), and every one that covers it cuts it as the rule does. A lexeme whose syllabification covers no such pair (a name with none: *Boier*) neither backs nor contradicts it. Any other case is an error: `reguli/pasi.yaml:175:23: eroare: reper_dex „bielă”: dexonline (DOOM) îl silabisește bi-e-lă, deci ie e hiat acolo, iar pasul acesta face perechea diftong.`;
+- the lemmas of the lists that apply only to dexonline's records (`invechite.yaml`: the `lema` and `actuala` of `leme`, `iare_pastrate`, `iea_pastrate`) are lemmas of dexonline: a warning, since the entry then applies to no word, but an error for `actuala`, whose forms the obsolete lemma's are paired with. The other lists apply to unknown words too, so a word missing from dexonline is no error (*Cloe*).
+
 ## Data
 
-The word data comes in one file, `grafia.dat` (its layout is in `crates/core/src/datafile.rs`). Besides five tables, it holds the format version, the date of the dexonline data it was built from (the day of dexonline's latest change to a lexeme or a definition), the rules it was built with, and a checksum, checked when the file is opened. The rules are `RULES_HASH`, a hash of the code of the files of `crates/core/src/rules/` and of `build.rs`, and of the code the rule files compile to (their values, not their comments, nor the examples of the steps and of the tables, nor the names of the steps; see *Rule files*), without comments or whitespace: the web app's build refuses a data file built with other rules. The tables are each keyed on a normalized word:
+The word data comes in one file, `grafia.dat` (its layout is in `crates/core/src/datafile.rs`). Besides five tables, it holds the format version, the date of the dexonline data it was built from (the day of dexonline's latest change to a lexeme or a definition), the rules it was built with, and a checksum, checked when the file is opened. The rules are `RULES_HASH`, a hash of the code of the files of `crates/core/src/rules/` and of `build.rs`, and of the code the rule files compile to (their values, not their comments, nor the examples and `reper_dex` of the steps and of the tables, nor the names of the steps; see *Rule files*), without comments or whitespace: the web app's build refuses a data file built with other rules. The tables are each keyed on a normalized word:
 - `forms`: a form → `concise`, its concise spelling; `concise_ee`, its spelling with the -eẹ/aẹ/oẹ rule when that differs from `concise`; `alternatives`, a homograph's other spellings; and `current`, an obsolete form's current form (see *Obsolete forms*).
 - `eu_lemmas`: every normalized lemma in -eu, for unknown plurals in -eele/-eelor (see *Unknown words*).
 - `ea_lemmas`: every normalized lemma in -ea, for unknown genitives in -eei (see *Unknown words*).

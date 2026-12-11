@@ -10,11 +10,16 @@
 # - exemple: cuvinte pe care le decide intrarea;
 # - contraexemple: cuvinte cu literele unui tipar, pe care contextele sau ^, $ le exclud
 #   (obligatorii cu non_ante și non_post).
-# Prima intrare care se aplică decide. cargo test verifică fiecare exemplu și contraexemplu.
+# - reper_dex: leme DEX-MDA-DOOM pe care le desparte la fel silabisirea din dexonline (a DOOM)
+#   sau, unde ea nu cuprinde perechea, nota de pronunție din DEX '98/'96: dovezile intrării.
+#   Nu schimbă nicio grafie.
+# Prima intrare care se aplică decide. cargo test verifică fiecare exemplu și contraexemplu, iar
+# cargo xtask reguli și fiecare reper_dex, pe datele dexonline.
 
 - tipar: [chiar, chiab, chiaun, unchiaș, chiajn, megiaș, caragial, barcian, vianu$, ^obial]
   exemple: [chiar, chiarele, chiabur, chiaun, unchiaș, chiajna, megiaș, caragiale, barcianu, vianu, obială]
   contraexemple: [diluvianul, microbial]
+  reper_dex: [chiabur, unchiaș]
 
 - tipar: [chiag]
   non_ante: [s]
@@ -26,6 +31,7 @@
   non_post: [t, n, l, ce]
   exemple: [maghiar, ghiară, ghiarele, ghiață]
   contraexemple: [unghiar, liturghiar, gorghias, privileghiat, aghian, oghial, eleghiacesc, stavropighiacesc]
+  reper_dex: [maghiar]
 
 - tipar: [^biat]
   non_post: [l]
@@ -36,17 +42,20 @@
   non_ante: [hi]
   exemple: [piatră]
   contraexemple: [hipiatric]
+  reper_dex: [piatră]
 
 - tipar: [viaț]
   non_post: [i]
   exemple: [viață]
   contraexemple: [deviație]
+  reper_dex: [viață]
 
 - tipar: [miaz]
   ante: [^, a, ă]
   non_post: [m]
   exemple: [miazănoapte, amiază, nămiază]
   contraexemple: [miazmă, distomiază]
+  reper_dex: [amiază]
 
 - tipar: [miau]
   non_ante: [e]

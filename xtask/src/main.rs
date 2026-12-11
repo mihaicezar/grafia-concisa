@@ -6,8 +6,9 @@
 //!   - `diff BASE [--max N]`: what the working tree changes in the output on every form,
 //!     against the commit BASE, in `data/snapshot/diff.md` (at most N rows per section);
 //!   - `reguli`: the checks of the rule files of `reguli/`: the loading checks
-//!     (`cargo run -p grafia-reguli`), then the rules checks of their examples
-//!     (`crates/core/tests/reguli.rs`);
+//!     (`cargo run -p grafia-reguli`), the rules checks of their examples
+//!     (`crates/core/tests/reguli.rs`), then the data checks on the pinned export
+//!     (`grafia-pipeline check`);
 //!   - `report`: the report of the fallback rules on the pinned export, in Romanian, in
 //!     `data/raport.md` (`grafia-pipeline report`);
 //!   - `explain WORD…`: what gives each word its spelling, on the pinned export, in Romanian
@@ -89,8 +90,8 @@ fn pipeline(root: &Path, tree: &Path, args: &[&OsStr]) -> Result<()> {
 }
 
 /// The checks of the rule files of `reguli/`: the loading checks, which print their messages
-/// (in CI also as annotations), then, if they pass, the rules checks of the examples, which do
-/// the same.
+/// (in CI also as annotations), then, if they pass, the rules checks of the examples, and then
+/// the data checks on the pinned export (`grafia-pipeline check`), which do the same.
 fn reguli(root: &Path) -> Result<()> {
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let run = |args: &[&str]| -> Result<bool> {
@@ -120,7 +121,9 @@ fn reguli(root: &Path) -> Result<()> {
         ])?,
         "reguli/: the rules checks failed"
     );
-    Ok(())
+    let export = export::fetch(root, &export::Lock::read(root)?)?;
+    pipeline(root, root, &["check".as_ref(), "--export".as_ref(), export.as_os_str()])
+        .context("reguli/: the data checks failed")
 }
 
 // The lines of web/sw.js that the build fills in.

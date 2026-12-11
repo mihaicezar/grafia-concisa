@@ -6,52 +6,21 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use grafia_reguli::Level;
-
-/// "1 eroare", "2 erori", "20 de erori": Romanian puts "de" after numbers ending in 00 or 20 to 99.
-fn count(n: usize, one: &str, many: &str) -> String {
-    match n {
-        1 => format!("1 {one}"),
-        n if n % 100 == 0 && n > 0 || n % 100 >= 20 => format!("{n} de {many}"),
-        n => format!("{n} {many}"),
-    }
-}
-
 fn main() -> ExitCode {
     let dir = env::args_os()
         .nth(1)
         .map_or_else(grafia_reguli::default_dir, PathBuf::from);
-    let (rules, messages) = grafia_reguli::load(&dir);
-    let shown = grafia_reguli::shown(&dir);
-    let github = env::var_os("GITHUB_ACTIONS").is_some();
-    for m in &messages {
-        println!("{m}");
-        if github {
-            println!("{}", m.annotation());
-        }
-    }
-    let errors = messages.iter().filter(|m| m.level == Level::Error).count();
-    let warnings = messages.len() - errors;
-    let warnings = if warnings > 0 {
-        format!(", {}", count(warnings, "avertisment", "avertismente"))
+    let (_, messages) = grafia_reguli::load(&dir);
+    if grafia_reguli::print(&messages, &grafia_reguli::shown(&dir)) {
+        ExitCode::SUCCESS
     } else {
-        String::new()
-    };
-    match rules {
-        Some(_) => {
-            println!("{shown}/: fără erori{warnings}.");
-            ExitCode::SUCCESS
-        }
-        None => {
-            println!("{shown}/: {}{warnings}.", count(errors, "eroare", "erori"));
-            ExitCode::FAILURE
-        }
+        ExitCode::FAILURE
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::count;
+    use grafia_reguli::count;
 
     #[test]
     fn romanian_counts() {
