@@ -556,7 +556,7 @@ Four pull requests (Cezar, 2026-12-09), so that no code reads an export without 
 - The names in -oe are written only in `nume`, and `AE_OE` is generated with them: done with stage 2, on 2026-11-13 (`plus` in `grafia_reguli::LISTS`).
 - `fara_forme` is computed from the records, if they tell it reliably; otherwise it stays. Done otherwise, by Cezar's decision of 2026-12-11 (`DECISIONS.md`, *Lemmas without a paradigm*): the records tell it exactly (every record of the lemma has the inflection 85, model T, and the flag F), but it only served a stem replaced letter by letter in an unknown word, without its lemma (*rachiaresei*). The lemmas that dexonline lists without a paradigm (84,711 lowercase lemmas in the export of 2026-12-08) get instead the forms of a model word with the same ending, from a new rule file, `paradigme.yaml`: -easă like *boiereasă*, -iare like *apreciare*, the two endings whose forms changed spelling (*rachiareasa*, *subliniarea* → *sublinierē*). The lemmas of `invechite.yaml: iare_pastrate` get no forms, so *mobiliare*, no long infinitive, is written there only, and a loading check refuses it in `paradigme.yaml`. `fara_forme`, its loading check and the stem replacement are gone; `explain` names the entry and the model's form of a generated form, and the data checks check the models and the examples.
 
-**Gate:** CI's diff shows only the forms that `paradigme.yaml` adds, and no other change.
+**Gate:** CI's diff shows only the forms that `paradigme.yaml` adds, and the forms of long infinitives in -iare already in -ier- that lose their footnote (*avantagieri*: their current form was the form itself), and no other change.
 
 ### Stage 8: rule changes the files make easy
 

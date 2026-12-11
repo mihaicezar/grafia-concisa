@@ -87,6 +87,7 @@ This file is the log of closed decisions: what was decided, when, and why, with 
   - A form that another lemma also gives keeps that lemma's spelling (*conciliare*, the adjective). **Why:** the other word is the current one.
   - It replaces the earlier diphthong reading of -iare after a labial or palatal consonant, which now applies only to words that are not long infinitives (*fiare*).
   - **2026-10-11:** it is an obsolete form (see *Obsolete forms*): the switch offers the -iare spelling, with a footnote. This reverses the earlier rule that the -iere spelling has no alternative.
+    - **2026-12-11: a form of a long infinitive that is already in -ier-, its -iere spelling, is no obsolete form**, with no switch and no footnote (*avantagieri*, of *avantagiare*, whose -iere lemma dexonline doesn't give). **Why:** its current form is the form itself: the switch would offer the same spelling twice, and the footnote would name the word as its own current form.
 
 ## Obsolete forms (spec: *Obsolete forms*)
 - **2026-10-11: an obsolete form is written as its current form**, and the switch offers its own spelling, with a footnote naming the current form („Forma *alineare* e învechită; forma actuală e *aliniere*.”). **Why:** the obsolete form is incorrect, and its current form is what the text means; the switch keeps the old spelling at hand.

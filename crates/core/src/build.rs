@@ -368,7 +368,8 @@ struct Entry {
 /// stem of an obsolete lemma).
 /// A form of a long infinitive in -iare (flag 'F', rules::long_infinitive) is
 /// converted as its -iere spelling (apreciare, apreciări -> apreciere, aprecieri),
-/// unless another record gives the same form (conciliare: the adjective conciliar).
+/// unless another record gives the same form (conciliare: the adjective conciliar); it is
+/// obsolete, unless it is its -iere spelling already (avantagieri).
 /// A form whose every record is of an obsolete lemma (rules::OBSOLETE) takes the
 /// spelling of the current lemma's form with the same inflection, and its own spelling
 /// (from its own syllabification) is its one alternative (alineează: aliniėză, or
@@ -635,11 +636,12 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
     // a spelling like that of an -aie/-oaie/-eie word -> (its form, a name)
     let mut like_aie: HashMap<String, (String, bool)> = HashMap::new();
     for (form, row) in &rows {
-        // an obsolete form: (its spellings, default first; its current forms)
+        // an obsolete form: (its spellings, default first; its current forms); not a form of a long
+        // infinitive that is already its -iere spelling (avantagieri)
         let obsolete = if row.current_word {
             None
         } else if let Some((own, current)) = &row.long_infinitive {
-            Some((vec![row.concise.clone(), own.clone()], vec![current.clone()]))
+            (current != form).then(|| (vec![row.concise.clone(), own.clone()], vec![current.clone()]))
         } else {
             // each obsolete lemma's reading, in the order of rules::OBSOLETE
             let mut readings: Vec<_> = row

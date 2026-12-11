@@ -270,6 +270,7 @@ const LONG_INFINITIVE_RECORDS: &[&[&str]] = &[
     &["apreciarea", "apreciare", "a-pre-ci-a-re", "S", "F"],
     &["apreciărilor", "apreciare", "a-pre-ci-a-re", "P", "F"],
     &["tăiarea", "tăiare", "", "S", "F"],
+    &["avantagieri", "avantagiare", "", "P", "F"], // already in -ier-, with no -iere lemma
     &["înjunghiare", "înjunghiare", "", "S", "F"], // no hyphenation: its own spelling keeps the -iere cuts
     &["fiare", "fiare", "", "S", "F"],             // rules::IARE_KEPT: no long infinitive
     &["mobiliare", "mobiliare", "", "S", "F", "I85.0"], // no paradigm, but rules::IARE_KEPT: no forms
@@ -643,6 +644,7 @@ const OBSOLETE_WORDS: &[(&str, &[&str])] = &[
     ("rachiarezz", &[]),               // unknown: its stem alone rewrites nothing
     ("Subliniarea", &["Sublinierea"]), // generated: a long infinitive in -iare
     ("Apreciarea", &["Aprecierea"]),   // a long infinitive in -iare
+    ("avantagieri", &[]),              // ...whose form is already its -iere spelling: not obsolete
     ("conciliare", &[]),               // also the adjective conciliar
 ];
 // Lemmas that dexonline lists without a paradigm (every record I85, with F), and the forms of a

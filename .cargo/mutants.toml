@@ -23,7 +23,7 @@ exclude_re = [
     # -ee/-eie/-euri, so only the order of e, i, u matters (the test zzbeleẹ: e before u); the
     # report of grafia-pipeline also sorts its lemmas with it, which its own tests check
     # build: the map of current forms would also hold the forms of other lemmas, never looked up
-    'build\.rs:492:64: replace == with != in build',
+    'build\.rs:493:64: replace == with != in build',
     'build\.rs:326:33: replace == with != in ro_order',
     'build\.rs:327:47: replace \+ with \* in ro_order',
     # code_hash: bytes[i * 1] is the / itself, which is no newline: the comment still ends at the
