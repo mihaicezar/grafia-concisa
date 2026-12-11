@@ -134,14 +134,17 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     ("hiat-oa.yaml", "\u{feff}\n  \n# nimic", &["reguli/hiat-oa.yaml: eroare: fișierul nu are nicio intrare."]),
     ("hiat-oa.yaml", "# nimic", &["reguli/hiat-oa.yaml: eroare: fișierul nu are nicio intrare."]),
     ("hiat-oa.yaml", "[]", &["reguli/hiat-oa.yaml: eroare: fișierul nu are nicio intrare."]),
-    ("hiat-oa.yaml", "- zoar$", &["reguli/hiat-oa.yaml:1:3: eroare: o intrare are cheile tipar, ante, non_ante, post, non_post, exemple și contraexemple."]),
+    ("hiat-oa.yaml", "- zoar$", &["reguli/hiat-oa.yaml:1:3: eroare: o intrare are cheile tipar, ante, non_ante, post, non_post, exemple, contraexemple și reper_dex."]),
     ("hiat-oa.yaml", "- {}", &["reguli/hiat-oa.yaml:1:3: eroare: lipsește cheia „tipar”.", "reguli/hiat-oa.yaml:1:3: eroare: lipsește cheia „exemple”."]),
     ("hiat-oa.yaml", "- {ante: [z]}", &["reguli/hiat-oa.yaml:1:4: eroare: lipsește cheia „tipar”.", "reguli/hiat-oa.yaml:1:4: eroare: lipsește cheia „exemple”."]),
-    ("hiat-oa.yaml", "- {tipar: [zoar$], exemple: [protozoar], rezultat: hiat}", &["reguli/hiat-oa.yaml:1:42: eroare: „rezultat” nu e o cheie cunoscută aici; cheile sunt tipar, exemple, ante, non_ante, post, non_post și contraexemple."]),
+    ("hiat-oa.yaml", "- {tipar: [zoar$], exemple: [protozoar], rezultat: hiat}", &["reguli/hiat-oa.yaml:1:42: eroare: „rezultat” nu e o cheie cunoscută aici; cheile sunt tipar, exemple, ante, non_ante, post, non_post, contraexemple și reper_dex."]),
     ("hiat-oa.yaml", "- {tipar: zoar$, exemple: [protozoar]}", &["reguli/hiat-oa.yaml:1:4: eroare: „tipar” e o listă de cuvinte: tipar: [cuvânt, cuvânt]."]),
     ("hiat-oa.yaml", "- {tipar: [], exemple: [protozoar]}", &["reguli/hiat-oa.yaml:1:4: eroare: „tipar” e o listă goală."]),
     ("hiat-oa.yaml", "- {tipar: [zoar$], exemple: [protozoar], ante: []}", &["reguli/hiat-oa.yaml:1:42: eroare: „ante” e o listă goală."]),
     ("hiat-oa.yaml", "- {tipar: [zoar$, zoar$], exemple: [protozoar]}", &["reguli/hiat-oa.yaml:1:19: eroare: „zoar$” apare de două ori în „tipar” (întâi la rândul 1); păstrează-l o singură dată."]),
+    // reper_dex: words, none twice
+    ("hiat-oa.yaml", "- {tipar: [zoar$], exemple: [protozoar], reper_dex: [protozoar, Cazoar, protozoar]}", &["reguli/hiat-oa.yaml:1:65: eroare: „Cazoar” are majuscula „C”; scrie cuvintele cu litere mici.", "reguli/hiat-oa.yaml:1:73: eroare: „protozoar” apare de două ori în „reper_dex” (întâi la rândul 1); păstrează-l o singură dată."]),
+    ("hiat-oa.yaml", "- {tipar: [zoar$], exemple: [protozoar], reper_dex: []}", &["reguli/hiat-oa.yaml:1:42: eroare: „reper_dex” e o listă goală."]),
     ("hiat-oa.yaml", "- {tipar: [zoar$], exemple: [protozoar, cazoar, protozoar]}", &["reguli/hiat-oa.yaml:1:49: eroare: „protozoar” apare de două ori în „exemple” (întâi la rândul 1); păstrează-l o singură dată."]),
     // a pattern holds the table's pair, and ^, $ only at its ends
     ("hiat-oa.yaml", "- {tipar: [zoar$, zear], exemple: [protozoar]}", &["reguli/hiat-oa.yaml:1:19: eroare: tiparul „zear” nu are perechea oa, singura pe care o decide tabelul acesta."]),
@@ -188,9 +191,9 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     // a step without its name still counts for the checks of the others: its table, the last step
     ("pasi.yaml", concat!("- {tipar: [ea], tabel: hiat-ea.yaml, rezultat: hiat}\n", "- {pas: oa, tipar: [oa], tabel: hiat-oa.yaml, rezultat: hiat}\n- {pas: ia, tipar: [ia], tabel: diftong-ia.yaml, rezultat: diftong}\n- {pas: ie, tipar: [ie], tabel: hiat-ie.yaml, rezultat: hiat}", "\n- {rezultat: diftong, exemple: [soare]}"), &["reguli/pasi.yaml:1:4: eroare: lipsește cheia „pas”.", "reguli/pasi.yaml:5:4: eroare: lipsește cheia „pas”."]),
     ("pasi.yaml", "pas: restul", &["reguli/pasi.yaml:1:4: eroare: fișierul e o listă de intrări, fiecare începând cu „- ”."]),
-    ("pasi.yaml", concat!(tables!(), "- restul", last!()), &["reguli/pasi.yaml:5:3: eroare: un pas are cheile pas, rezultat, tipar, ante, non_ante, post, non_post, prefixe, rest_cunoscut, non_prefixe, doar, tabel, exemple și contraexemple."]),
+    ("pasi.yaml", concat!(tables!(), "- restul", last!()), &["reguli/pasi.yaml:5:3: eroare: un pas are cheile pas, rezultat, tipar, ante, non_ante, post, non_post, prefixe, rest_cunoscut, non_prefixe, doar, tabel, exemple, contraexemple și reper_dex."]),
     ("pasi.yaml", concat!(tables!(), "- {tipar: [ee], exemple: [idee]}", last!()), &["reguli/pasi.yaml:5:4: eroare: lipsește cheia „pas”.", "reguli/pasi.yaml:5:4: eroare: lipsește cheia „rezultat”."]),
-    ("pasi.yaml", concat!(tables!(), "- {pas: e-e, tipar: [ee], rezultat: [hiat], exemple: [idee], tabelul: x}", last!()), &["reguli/pasi.yaml:5:27: eroare: „rezultat” are un singur cuvânt, nu o listă.", "reguli/pasi.yaml:5:62: eroare: „tabelul” nu e o cheie cunoscută aici; cheile sunt pas, rezultat, tipar, ante, non_ante, post, non_post, prefixe, rest_cunoscut, non_prefixe, doar, tabel, exemple și contraexemple."]),
+    ("pasi.yaml", concat!(tables!(), "- {pas: e-e, tipar: [ee], rezultat: [hiat], exemple: [idee], tabelul: x}", last!()), &["reguli/pasi.yaml:5:27: eroare: „rezultat” are un singur cuvânt, nu o listă.", "reguli/pasi.yaml:5:62: eroare: „tabelul” nu e o cheie cunoscută aici; cheile sunt pas, rezultat, tipar, ante, non_ante, post, non_post, prefixe, rest_cunoscut, non_prefixe, doar, tabel, exemple, contraexemple și reper_dex."]),
     // the values of rezultat, doar and rest_cunoscut
     ("pasi.yaml", concat!(tables!(), "- {pas: e-e, tipar: [ee], rezultat: hiatus, exemple: [idee]}", last!()), &["reguli/pasi.yaml:5:37: eroare: „rezultat” e hiat sau diftong, nu „hiatus”."]),
     ("pasi.yaml", concat!(tables!(), "- {pas: ii, tipar: [ii$], doar: verbe, rezultat: hiat, exemple: [sfii], contraexemple: [copii]}", last!()), &["reguli/pasi.yaml:5:33: eroare: „doar” e verb, nu „verbe”."]),
@@ -213,6 +216,7 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     // a table: one that exists, consulted by one step for its pair, its way, with no examples
     ("pasi.yaml", concat!(tables!(), "- {pas: x, tipar: [ea], tabel: hiat-xx.yaml, rezultat: hiat}", last!()), &["reguli/pasi.yaml:5:32: eroare: „hiat-xx.yaml” nu e un tabel de excepții; tabelele sunt diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
     ("pasi.yaml", concat!("- {pas: ea, tipar: [ee], tabel: hiat-ea.yaml, rezultat: diftong, exemple: [real]}\n", "- {pas: oa, tipar: [oa], tabel: hiat-oa.yaml, rezultat: hiat}\n- {pas: ia, tipar: [ia], tabel: diftong-ia.yaml, rezultat: diftong}\n- {pas: ie, tipar: [ie], tabel: hiat-ie.yaml, rezultat: hiat}", last!()), &["reguli/pasi.yaml:1:33: eroare: tabelul hiat-ea.yaml face perechea ea hiat, iar pasul are rezultat: diftong.", "reguli/pasi.yaml:1:33: eroare: niciun tipar al pasului nu are perechea ea, singura pe care o decide tabelul hiat-ea.yaml.", "reguli/pasi.yaml:1:66: eroare: un pas cu tabel nu are „exemple”: le au intrările tabelului."]),
+    ("pasi.yaml", concat!("- {pas: ea, tipar: [ea], tabel: hiat-ea.yaml, rezultat: hiat, reper_dex: [laureat]}\n", "- {pas: oa, tipar: [oa], tabel: hiat-oa.yaml, rezultat: hiat}\n- {pas: ia, tipar: [ia], tabel: diftong-ia.yaml, rezultat: diftong}\n- {pas: ie, tipar: [ie], tabel: hiat-ie.yaml, rezultat: hiat}", last!()), &["reguli/pasi.yaml:1:63: eroare: un pas cu tabel nu are „reper_dex”: le au intrările tabelului."]),
     ("pasi.yaml", concat!(tables!(), "- pas: ea2\n  tipar: [ea]\n  tabel: hiat-ea.yaml\n  rezultat: hiat", last!()), &["reguli/pasi.yaml:7:10: eroare: tabelul hiat-ea.yaml e consultat deja de pasul de la rândul 1; un tabel e consultat de un singur pas."]),
     ("pasi.yaml", concat!("- {pas: ea, tipar: [ea], tabel: hiat-ea.yaml, rezultat: hiat}\n- {pas: ia, tipar: [ia], tabel: diftong-ia.yaml, rezultat: diftong}\n- {pas: ie, tipar: [ie], tabel: hiat-ie.yaml, rezultat: hiat}", last!()), &["reguli/pasi.yaml: eroare: niciun pas nu consultă tabelul hiat-oa.yaml; adaugă un pas cu „tabel: hiat-oa.yaml”."]),
     // no name twice, and a last step with no condition
@@ -485,7 +489,7 @@ fn annotations() {
 
 /// The Rust code of a small set of rule files: AE_OE holds the names in -oe of NAMES too; a
 /// table, its pair and its result, with each entry's patterns and contexts; the classes; the
-/// steps, with their tables; no word, comment or name of a step; and the lines of the rules and
+/// steps, with their tables; no word, comment, reper_dex or name of a step; and the lines of the rules and
 /// the names of the steps, apart.
 #[test]
 fn rust_code() {
@@ -517,14 +521,14 @@ fn rust_code() {
         ),
         (
             "hiat-ea.yaml",
-            "- {tipar: [eal$], non_ante: [g, d], exemple: [real], contraexemple: [deal, mangeal]}",
+            "- {tipar: [eal$], non_ante: [g, d], exemple: [real], contraexemple: [deal, mangeal], reper_dex: [real]}",
         ),
         ("hiat-ie.yaml", "- {tipar: [gien], exemple: [igienă]}"),
         ("hiat-oa.yaml", "- {tipar: [zoar$], post: [e, $], exemple: [protozoar]}"),
         ("clase.yaml", "L: [p, b]  # labiale\nP: [c, ch]"),
         (
             "pasi.yaml",
-            "- {pas: e-e, tipar: [ee], rezultat: hiat, exemple: [idee]}
+            "- {pas: e-e, tipar: [ee], rezultat: hiat, exemple: [idee], reper_dex: [idee]}
 - {pas: prefix, prefixe: [re, co], rest_cunoscut: 4, non_prefixe: [prea], rezultat: hiat, exemple: [reabilitat], contraexemple: [preacurat]}
 - {pas: ea, tipar: [ea], tabel: hiat-ea.yaml, rezultat: hiat}
 - {pas: oa, tipar: [oa], tabel: hiat-oa.yaml, rezultat: hiat}

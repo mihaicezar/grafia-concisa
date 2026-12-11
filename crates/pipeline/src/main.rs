@@ -3,13 +3,17 @@
 //! Run from the repository root (the defaults are under `data/`):
 //!   cargo run --release -p grafia-pipeline -- load --download --client mariadb --port 3307
 //!   cargo run --release -p grafia-pipeline -- build --mysql --port 3307
+//!   cargo run --release -p grafia-pipeline -- build --export DIR
 //!   cargo run --release -p grafia-pipeline -- build --text records.tsv [--known known.txt] [--date date.txt]
+//!   cargo run --release -p grafia-pipeline -- check --export DIR
 //!   cargo run --release -p grafia-pipeline -- export --port 3307
 //!   cargo run --release -p grafia-pipeline -- report --export DIR [--out data/raport.md]
 //!   cargo run --release -p grafia-pipeline -- explain --export DIR WORD…
 //!   cargo run --release -p grafia-pipeline -- seed
 //!
-//! `cargo xtask report` and `cargo xtask explain WORD…` run report and explain on the pinned export.
+//! `cargo xtask data` runs build on the pinned export, `cargo xtask reguli` check, and `cargo xtask
+//! report` and `cargo xtask explain WORD…` report and explain.
+mod check;
 mod explain;
 mod load;
 mod records;
@@ -20,18 +24,27 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Parser};
 use grafia_concisa::build::{Stats, Tables, build};
 use grafia_concisa::{RULES_HASH, datafile};
+use grafia_reguli::Level;
 
 #[derive(Parser)]
 #[command(version, about = "Builds the grafia concisă data file from dexonline.")]
 enum Command {
     /// Load dexonline's database dump into a local MariaDB or MySQL server
     Load(load::LoadArgs),
-    /// Build the data file from dexonline in MariaDB or MySQL, or from records in a text file
+    /// Build the data file from an export of dexonline, after the data checks of the rule files (it
+    /// stops on an error), or, with no checks, from dexonline in MariaDB or MySQL or from records in a text file
     Build(BuildArgs),
+    /// The data checks of the rule files of reguli/, in Romanian, on an export of dexonline:
+    /// the reper_dex of the tables and the steps, and the lemmas of the lists; it writes no file
+    Check {
+        /// The export: records.tsv, known.txt and dex-pronuntie.tsv
+        #[arg(long, value_name = "DIR")]
+        export: PathBuf,
+    },
     /// Write dexonline's records from MariaDB or MySQL as text files, for build --text and the snapshot example,
     /// and the pronunciation notes of DEX '98 and DEX '96, for the report
     Export {
@@ -82,8 +95,12 @@ struct Server {
 }
 
 #[derive(Args)]
-#[group(id = "source", required = true, multiple = false, args = ["mysql", "text"])]
+#[group(id = "source", required = true, multiple = false, args = ["export", "mysql", "text"])]
 struct BuildArgs {
+    /// Read the export: records.tsv, known.txt, date.txt and dex-pronuntie.tsv; the data checks
+    /// of the rule files run first
+    #[arg(long, value_name = "DIR")]
+    export: Option<PathBuf>,
     /// Read dexonline from the server
     #[arg(long)]
     mysql: bool,
@@ -111,6 +128,19 @@ fn main() -> Result<()> {
     match Command::parse() {
         Command::Load(args) => load::load(&args),
         Command::Build(args) => {
+            if let Some(export) = &args.export {
+                let records = read(&export.join("records.tsv"))?;
+                let known = records::known_from_text(&read(&export.join("known.txt"))?);
+                let date = records::date_from_text(&read(&export.join("date.txt"))?)?;
+                let messages = data_checks(&records, &known, &notes(export)?)?;
+                let errors: Vec<_> = messages.into_iter().filter(|m| m.level == Level::Error).collect();
+                ensure!(
+                    grafia_reguli::print(&errors, "reguli"),
+                    "the data checks of reguli/ failed"
+                );
+                let (tables, stats) = build(records::from_text(&records)?, &known);
+                return write(&args.out, &tables, &stats, &date);
+            }
             let (tables, stats, date) = match &args.text {
                 Some(path) => {
                     let text = read(path)?;
@@ -139,12 +169,29 @@ fn main() -> Result<()> {
             );
             Ok(())
         }
+        Command::Check { export } => {
+            let records = read(&export.join("records.tsv"))?;
+            let known = records::known_from_text(&read(&export.join("known.txt"))?);
+            let messages = data_checks(&records, &known, &notes(&export)?)?;
+            ensure!(
+                grafia_reguli::print(&messages, "reguli"),
+                "the data checks of reguli/ failed"
+            );
+            Ok(())
+        }
         Command::Report { export, out } => {
             let records = read(&export.join("records.tsv"))?;
             let known = records::known_from_text(&read(&export.join("known.txt"))?);
             let date = records::date_from_text(&read(&export.join("date.txt"))?)?;
             let notes = notes(&export)?;
-            let text = report::report(records::from_text(&records)?, &known, &notes, &date);
+            let rules = rules()?;
+            // cited keys its words by the indices of the compiled steps and entries
+            if let Some(m) = check::built_with(&rules) {
+                grafia_reguli::print(&[m], "reguli");
+                bail!("reguli/ changed since the pipeline was built");
+            }
+            let cited = report::cited(&rules);
+            let text = report::report(records::from_text(&records)?, &known, &notes, &date, &cited);
             if let Some(dir) = out.parent() {
                 fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
             }
@@ -173,6 +220,30 @@ fn read(path: &Path) -> Result<String> {
 fn notes(export: &Path) -> Result<HashMap<String, String>> {
     let path = export.join("dex-pronuntie.tsv");
     records::notes_from_text(&read(&path)?).with_context(|| path.display().to_string())
+}
+
+/// The rules of reguli/, loaded with the line and column of each value; an error with their
+/// messages if they don't load (the core's build, which the pipeline's needs, would have stopped).
+fn rules() -> Result<grafia_reguli::Rules> {
+    let (rules, messages) = grafia_reguli::load(&grafia_reguli::default_dir());
+    match rules {
+        Some(rules) => Ok(rules),
+        None => {
+            grafia_reguli::print(&messages, "reguli");
+            bail!("reguli/ doesn't load")
+        }
+    }
+}
+
+/// The data checks of reguli/ on the records of an export (the text of records.tsv), its known
+/// words and its notes of DEX '98/'96.
+fn data_checks(
+    records: &str,
+    known: &HashSet<String>,
+    notes: &HashMap<String, String>,
+) -> Result<Vec<grafia_reguli::Message>> {
+    let lemmas = check::lemmas(records::from_text(records)?);
+    Ok(check::check(&rules()?, &lemmas, known, notes))
 }
 
 /// Writes the data file atomically, then prints its size and the build's stats.

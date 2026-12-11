@@ -37,4 +37,7 @@ exclude_re = [
     # xtask diff, changes: where old[i] != new[j], common[i][j] is the max of common[i + 1][j] and
     # common[i][j + 1], so common[i + 1][j] >= common[i][j] iff common[i + 1][j] >= common[i][j + 1]
     'diff\.rs:301:87: replace \+ with \* in changes',
+    # report: the candidates are tried only for DEX-MDA-DOOM lemmas, which backing requires anyway;
+    # the filter only spares its work
+    'report\.rs:258:49: replace && with \|\| in report',
 ]

@@ -8,7 +8,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write;
 
-use grafia_concisa::build::{Fields, Record, iere_lemma, reading_traced, ro_order};
+use crate::check::{backing, lemmas};
+
+use grafia_concisa::build::{Record, reading_traced, ro_order};
 use grafia_concisa::rules::{
     DIGRAPHS, Origin, Pair, Rule, STEPS, SYLLABIFICATION_LINES, SYLLABIFICATIONS, Table, dexonline_cuts, rule_pairs,
     step_name,
@@ -18,7 +20,7 @@ use grafia_concisa::rules::{
 const MAX: usize = 10;
 
 /// A rule of the report: a step of STEPS (its index), with the index of an entry of its table.
-type Key = (usize, Option<usize>);
+pub type Key = (usize, Option<usize>);
 
 fn key(rule: Rule) -> Key {
     match rule {
@@ -188,33 +190,37 @@ fn rule_of(pair: &Pair) -> Rule {
     }
 }
 
+/// The lemmas already cited by the `reper_dex` of each rule of `rules`, the rule files the core was
+/// built with: they are no candidates.
+pub fn cited(rules: &grafia_reguli::Rules) -> HashSet<(Key, String)> {
+    let mut cited = HashSet::new();
+    for (i, step) in rules.pasi.iter().enumerate() {
+        cited.extend(step.entry.reper_dex.iter().map(|w| ((i, None), w.text.clone())));
+        if let Some(table) = STEPS.get(i).and_then(|s| s.tabel) {
+            for (e, entry) in rules.tables.get(table.file).into_iter().flatten().enumerate() {
+                cited.extend(entry.reper_dex.iter().map(|w| ((i, Some(e)), w.text.clone())));
+            }
+        }
+    }
+    cited
+}
+
 /// The report, in Markdown: from the export's records, its known words (for the prefix step), the
-/// pronunciation notes of DEX '98/'96 by headword, and the date of its data.
+/// pronunciation notes of DEX '98/'96 by headword, the date of its data, and the lemmas the
+/// `reper_dex` of each rule cite already (`cited`).
 pub fn report(
     records: impl IntoIterator<Item = Record>,
     known: &HashSet<String>,
     notes: &HashMap<String, String>,
     date: &str,
+    cited: &HashSet<(Key, String)>,
 ) -> String {
-    // each lemma, as the build syllabifies it (a long infinitive in -iare as its -iere form), with
-    // its hyphenation and verb flag -> DEX-MDA-DOOM
-    let mut lemmas: BTreeMap<(String, String, bool), bool> = BTreeMap::new();
-    for record in records {
-        let Fields {
-            mut lemma,
-            mut hyphenation,
-            flags,
-            ..
-        } = record.fields();
-        if let Some(iere) = iere_lemma(&lemma, &hyphenation, flags.contains("F")) {
-            (lemma, hyphenation) = iere;
-        }
-        let dex = lemmas.entry((lemma, hyphenation, flags.contains("V"))).or_default();
-        *dex = *dex || flags.contains("D");
-    }
+    let all = lemmas(records);
+    let lemmas = &all.syllabified;
+    let mut tried: HashSet<(Key, String)> = HashSet::new();
 
     let mut tallies: BTreeMap<Key, Tally> = BTreeMap::new();
-    for ((lemma, hyphenation, verb), &dex) in &lemmas {
+    for ((lemma, hyphenation, verb), &dex) in lemmas {
         let word: Vec<char> = lemma.chars().collect();
         let (_, _, pairs) = reading_traced(lemma, hyphenation, *verb, known);
         for pair in pairs.iter().filter(|p| counted(&word, p.at, *verb)) {
@@ -240,14 +246,23 @@ pub fn report(
             hyphenation: syllabification.split(',').next().unwrap_or("").trim().to_string(),
             explicit,
         };
-        if let Some((complete, compared)) = against(&word, hyphenation, &alone, *verb) {
+        if let Some((_, compared)) = against(&word, hyphenation, &alone, *verb) {
             let listed = listed(hyphenation);
             for (pair, agrees) in compared {
                 let tally = tallies.entry(key(rule_of(pair))).or_default();
                 tally.dexonline.add(&word, pair.at, agrees, dex, &listed);
-                if agrees && dex && !tally.candidates.iter().any(|(_, l)| *l == listed) {
-                    tally.candidates.push((complete, listed.clone()));
-                }
+            }
+        }
+        // the candidates for reper_dex: what its check accepts, for a rule that cites it not yet;
+        // once per lemma and rule, over all its lexemes
+        for pair in alone.iter().filter(|p| dex && counted(&word, p.at, *verb)) {
+            let rule = rule_of(pair);
+            if cited.contains(&(key(rule), lemma.clone())) || !tried.insert((key(rule), lemma.clone())) {
+                continue;
+            }
+            if let Ok((shown, complete)) = backing(lemma, rule, &all, known, notes) {
+                let tally = tallies.entry(key(rule)).or_default();
+                tally.candidates.push((complete, listed(&shown.join("; "))));
             }
         }
         if let Some(note) = note
@@ -350,7 +365,7 @@ Se numără lemele, și în ele doar perechile de vocale care pot schimba o graf
 
     let _ = write!(
         out,
-        "\n## Candidații pentru `reper_dex`\n\nLemele DEX-MDA-DOOM pe care dexonline le silabisește ca regula: cele silabisite complet întâi, apoi în ordine alfabetică; cel mult {MAX} pe rând.\n\n"
+        "\n## Candidații pentru `reper_dex`\n\nLemele DEX-MDA-DOOM pe care verificarea unui `reper_dex` al regulii le-ar accepta: regula decide prin regulile de rezervă perechi de-ale lor, iar silabisirea din dexonline le desparte la fel ca ea, sau, unde n-o cuprinde, nota din DEX '98/'96; fără cele citate deja. Cele silabisite complet de dexonline întâi, apoi în ordine alfabetică; cel mult {MAX} pe rând.\n\n"
     );
     let mut any = false;
     for k in &rules {
@@ -507,7 +522,7 @@ mod tests {
             ("apreciere", "-ci-e-"),
         ];
         let notes = notes.map(|(w, n)| (w.to_string(), n.to_string())).into();
-        let report = report(records, &HashSet::new(), &notes, "2026-11-11");
+        let report = report(records, &HashSet::new(), &notes, "2026-11-11", &HashSet::new());
         assert!(report.contains("pe datele dexonline din 2026-11-11"));
         assert!(!report.contains("<details"), "no HTML");
         // the line of the report that starts with `start`, and the whole line expected, each with
@@ -590,11 +605,45 @@ mod tests {
             &HashSet::new(),
             &HashMap::new(),
             "",
+            &HashSet::new(),
         );
         assert!(report.contains("pe datele dexonline fără dată"));
         assert!(report.contains("silabisirea din dexonline.\n\nNiciunul.\n\n## Dezacordurile cu DEX"));
         assert!(report.contains("din DEX '96.\n\nNiciunul.\n\n## Candidații"));
         assert!(report.ends_with("cel mult 10 pe rând.\n\nNiciunul.\n"));
+    }
+
+    #[test]
+    fn cited_candidates() {
+        let (rules, messages) = grafia_reguli::load(&grafia_reguli::default_dir());
+        let cited = cited(&rules.unwrap_or_else(|| panic!("reguli/ doesn't load: {messages:?}")));
+        // the reper_dex of a step, and of an entry of a table, by the keys of the report
+        let ient = (0..STEPS.len())
+            .find(|&i| step_name(i).0 == "-ient")
+            .expect("the step -ient");
+        assert!(cited.contains(&((ient, None), "ambient".to_string())));
+        let ea = (0..STEPS.len())
+            .find(|&i| STEPS[i].tabel.is_some_and(|t| t.file == "hiat-ea.yaml"))
+            .expect("the step of hiat-ea.yaml");
+        let table = STEPS[ea].tabel.expect("a table");
+        let eat = table
+            .entries
+            .iter()
+            .position(|e| e.tipar[0] == "eat")
+            .expect("the entry eat");
+        let laureat = ((ea, Some(eat)), "laureat".to_string());
+        assert!(cited.contains(&laureat));
+        // a lemma of two lexemes is one candidate; a cited one is none
+        let candidates = |cited: &HashSet<(Key, String)>| {
+            let records = [
+                Record::new(&["laureat", "laureat", "la-u-re-at", "S", "", "D"]),
+                Record::new(&["laureat", "laureat", "la-u-re-at", "S", "V", "D"]),
+            ];
+            let report = report(records, &HashSet::new(), &HashMap::new(), "", cited);
+            report[report.find("## Candidații").expect("the candidates")..].to_string()
+        };
+        assert!(candidates(&HashSet::new()).contains("` `eat` (1): `laureat` (la-u-re-at)\n"));
+        assert!(candidates(&HashSet::from([laureat])).ends_with("Niciunul.\n"));
     }
 
     #[test]

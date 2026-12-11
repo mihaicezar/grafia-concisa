@@ -47,7 +47,7 @@ Tools:
 
 ```
 cargo run -p grafia-reguli                                  # check the rule files of reguli/
-cargo xtask reguli                                          # ... and the examples of their tables, by the rules
+cargo xtask reguli                                          # ... the examples of their steps and tables, by the rules, and their reper_dex and lists against the pinned export
 cargo xtask data                                            # build web/grafia.dat from the pinned export of dexonline
 cargo test --workspace                                      # tests
 cargo test -p grafia-wasm --target wasm32-unknown-unknown   # WASM tests, under Node, on web/grafia.dat
@@ -124,7 +124,7 @@ cargo xtask data
 
 - `dexonline.lock` gives the URL of the archive, `dexonline-<date>.tar.gz`, an asset of the release `dexonline-<date>` named after the date of the data, and its SHA-256.
 - The archive is downloaded into `data/`, unless it is there already with that checksum. A wrong checksum stops the build. Its files, `records.tsv`, `known.txt`, `date.txt` and `dex-pronuntie.tsv`, are unpacked into `data/dexonline-<date>/`; an export from before 2026-12 has no `dex-pronuntie.tsv`.
-- `grafia-pipeline build --text` builds `web/grafia.dat` from them, in about 15 seconds once the pipeline is compiled. It prints the file's size, the date of the data, the rules (`RULES_HASH`, see *Rule changes*), the build's stats and the file's SHA-256. The same export and rules give the same file, byte for byte, on any machine, so a local build can be compared with CI's log.
+- `grafia-pipeline build --export` builds `web/grafia.dat` from them, in about 15 seconds once the pipeline is compiled. It first runs the data checks of the rule files (`grafia-pipeline check`, below), and stops on an error. It prints the file's size, the date of the data, the rules (`RULES_HASH`, see *Rule changes*), the build's stats and the file's SHA-256. The same export and rules give the same file, byte for byte, on any machine, so a local build can be compared with CI's log.
 
 For the 2026-11-11 data (rules `24ffedf6588957a6`): 819,889 bytes; 292,963 forms stored, of which 50 homographs and 3,007 with an -ee spelling, plus 2,845 reverse -ee spellings (`ee_revert`, 61 of them ties), 1,066 lemmas in -eu (`eu_lemmas`), 3,436 in -ea (`ea_lemmas`) and 65 in -iesc (`iesc_lemmas`). Lemma syllabifications came from dexonline (4,165 complete, 6,601 partial), Cezar's explicit list (23) and the rules alone (81,112).
 
@@ -137,7 +137,7 @@ What the export holds, from dexonline's tables:
 
 How these are turned into spellings is in the spec. The records are read in a fixed order (by lexeme, then form id), since the first record wins a tie, so the same data always gives the same file, byte for byte.
 
-`records.tsv` holds one record per line (`grafia-pipeline build --help` gives the format), `known.txt` the words the prefix rule checks against, `date.txt` the date, and `dex-pronuntie.tsv` the pronunciation notes of DEX '98 and DEX '96 (below), for the report of the rules and the explanation of a word, which require them. The first three are also the input of `crates/core/examples/snapshot.rs`, which writes every table and the conversions of every form, to compare two versions of the rules or of the data (see `cargo xtask diff`, below).
+`records.tsv` holds one record per line (`grafia-pipeline build --help` gives the format), `known.txt` the words the prefix rule checks against, `date.txt` the date, and `dex-pronuntie.tsv` the pronunciation notes of DEX '98 and DEX '96 (below), for the report of the rules, the explanation of a word and the data checks of the rule files, which require them. The first three are also the input of `crates/core/examples/snapshot.rs`, which writes every table and the conversions of every form, to compare two versions of the rules or of the data (see `cargo xtask diff`, below).
 
 ### Rule changes
 
@@ -152,7 +152,9 @@ On a pull request, CI runs it against the base branch with `--max 50`, and posts
 
 ### The report of the rules, and the explanation of a word
 
-`cargo xtask report` writes `data/raport.md`, in Romanian, from the pinned export (`grafia-pipeline report --export DIR`). For each step of `reguli/pasi.yaml` and each entry of its tables, named by its file and line, it counts the lemmas whose pairs it decides in the conversion, and compares the rules alone (with no explicit syllabification and no dexonline) with dexonline's syllabification wherever that covers the pair, and likewise with the lemma's pronunciation note of DEX '98 or DEX '96 (`dex-pronuntie.tsv`). It counts only the pairs whose cut can change a spelling: ie, ia, ea and oa, and the final ii of a verb, whose forms keep its cut. It lists the disagreements with dexonline, those of DEX-MDA-DOOM lemmas first, and with DEX '98/'96, and the DEX-MDA-DOOM lemmas that dexonline syllabifies as the rule does, the candidates for `reper_dex`; at most 10 lemmas per line.
+`cargo xtask report` writes `data/raport.md`, in Romanian, from the pinned export (`grafia-pipeline report --export DIR`). For each step of `reguli/pasi.yaml` and each entry of its tables, named by its file and line, it counts the lemmas whose pairs it decides in the conversion, and compares the rules alone (with no explicit syllabification and no dexonline) with dexonline's syllabification wherever that covers the pair, and likewise with the lemma's pronunciation note of DEX '98 or DEX '96 (`dex-pronuntie.tsv`). It counts only the pairs whose cut can change a spelling: ie, ia, ea and oa, and the final ii of a verb, whose forms keep its cut. It lists the disagreements with dexonline, those of DEX-MDA-DOOM lemmas first, and with DEX '98/'96, and the candidates for `reper_dex`, the lemmas that the data checks would accept as one, but those cited already; at most 10 lemmas per line.
+
+`cargo xtask reguli` ends with the data checks of the rule files on the pinned export (`grafia-pipeline check --export DIR`), in Romanian, by file, line and column, and in CI also on the lines of the pull request: each word of a `reper_dex` is a DEX-MDA-DOOM lemma, its pairs that the step or the entry decides by the rules alone are cut the same way by dexonline's syllabification, which is DOOM's, or else by its note of DEX '98/'96, and the lemmas of the lists of `invechite.yaml` are in dexonline (the spec's *Rule files* gives the details).
 
 `cargo xtask explain WORD…` prints, in Romanian, for each record of each word: its lemma, the lemma's dexonline syllabification, its pronunciation note of DEX '98 or DEX '96 (of the -iere form of a long infinitive in -iare), and a link to its dexonline page, what decided each pair of vowels of the lemma (a line of `silabisiri.yaml` or `invechite.yaml`, dexonline, or a step or an entry, by its file and line), the row of the derivation that gives each pair of the form from the lemma's, and its spelling; then the word's spellings in the database, the default first. A word missing from the data is explained as an unknown word. It builds the database first, so it takes about 20 seconds.
 

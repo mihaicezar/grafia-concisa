@@ -91,21 +91,17 @@ impl Lock {
     }
 }
 
-/// `cargo xtask data`: builds `web/grafia.dat` from the pinned export.
+/// `cargo xtask data`: builds `web/grafia.dat` from the pinned export, after the data checks of
+/// the rule files, which stop it on an error.
 pub fn data(root: &Path) -> Result<()> {
     let dir = fetch(root, &Lock::read(root)?)?;
-    let path = |file: &str| dir.join(file).into_os_string();
     let out = root.join("web").join("grafia.dat");
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let status = Command::new(cargo)
         .current_dir(root)
         .args(["run", "--release", "-p", "grafia-pipeline", "--", "build"])
-        .arg("--text")
-        .arg(path("records.tsv"))
-        .arg("--known")
-        .arg(path("known.txt"))
-        .arg("--date")
-        .arg(path("date.txt"))
+        .arg("--export")
+        .arg(&dir)
         .arg("--out")
         .arg(&out)
         .status()
