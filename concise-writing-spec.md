@@ -148,7 +148,18 @@ A form that another lemma also gives keeps that lemma's spelling, with no switch
 
 A form of several obsolete lemmas with different current forms is not rewritten: the switch offers its own spellings, one per lemma, in the order of `invechite.yaml: leme`, and the footnote names every current form. *alineam*, the imperfect of both *alinea* and *alini*, is *alineam* (*a-li-ne-am*) or *alinēm* (*a-li-neam*): „Forma *alineam* e învechită; forma actuală e *aliniam* sau *alinam*.”
 
-A word missing from the database that starts with the stem of an obsolete lemma that dexonline lists without its forms (`fara_forme: true` in `invechite.yaml: leme`: *rachiareasă*) takes the current lemma's stem and is converted by the rules alone (*rachiareasa* → *rachierēsa*); its own spelling comes from the obsolete lemma's syllabification (*rachiarēsa*). For the other obsolete lemmas, whose forms are all in the database, the stem would only catch other words, which are left as they are (*Alinei*, of *Alina*).
+An obsolete lemma that dexonline lists without its forms gets them from `paradigme.yaml`, and so does its current lemma (see *Lemmas without a paradigm*): they are then paired like those of any obsolete lemma. *rachiareasă* and *rachiereasă* get the forms of *boiereasă*: *rachiareasa* → *rachierēsa* or *rachiarēsa*, *rachiaresei* → *rachieresei* or *rachiaresei*. A word missing from the database is not rewritten by the stem of an obsolete lemma, which would catch other words (*Alinei*, of *Alina*).
+
+## Lemmas without a paradigm
+
+dexonline lists some lemmas without a paradigm: it has not classified them yet (model T), and gives their headword alone. Such a lemma (every record of it has the inflection 85 and the flag F, see *Data*) gets the forms of the first entry of `paradigme.yaml` whose ending it has and whose `exceptii` don't hold it: each form of the entry's model, the model's ending replaced by the lemma's, with the number and the inflection of the model's form. A lemma of `invechite.yaml: iare_pastrate`, which is no long infinitive, gets none (*mobiliare*, a neuter noun). The entries:
+
+| Ending | Model | Examples |
+|---|---|---|
+| -easă | *boiereasă* | *rachiareasă*: *rachiarese*, *rachiareasa*, *rachiaresei*, *rachiaresele*, *rachiareselor*, *rachiareaso*; *casiereasă*, *vistiereasă* |
+| -iare | *apreciare* | *subliniare*: *subliniarea* (*sublinieri*, *sublinierii*, ... are forms of *subliniere*); *plagiare*, *tăiare* |
+
+The forms are spelled from their lemma like the forms that dexonline gives (see *Syllabification source*): those of a long infinitive in -iare in -iere (*subliniarea* → *sublinierē*, or *subliniarē*, see *Obsolete forms*), and those of an obsolete lemma as the forms of its current lemma (*rachiaresei* → *rachieresei*, or *rachiaresei*). They are known words, not flagged. A form that dexonline gives, of any lemma, is not generated (*sublinieri*, a form of *subliniere*), nor is the lemma itself, its headword already.
 
 ## Case
 
@@ -202,13 +213,13 @@ Any other word, unknown ones included, goes through the character map (*femeẹ*
 
 ## Rule files
 
-The hand lists of the rules, the steps of the fallback rules and their exception tables are YAML files in `reguli/`, which a linguist edits. They are compiled into the core when it is built, so the apps read no YAML. A list is cited by its file and key: `ee.yaml: nume`; a table by its file: `hiat-ea.yaml`; a step by its name: the step „-ient” of `pasi.yaml`.
+The hand lists of the rules, the paradigms of the lemmas without one, the steps of the fallback rules and their exception tables are YAML files in `reguli/`, which a linguist edits. They are compiled into the core when it is built, so the apps read no YAML. A list is cited by its file and key: `ee.yaml: nume`; a table by its file: `hiat-ea.yaml`; a step by its name: the step „-ient” of `pasi.yaml`.
 
 | File | Key | Holds | Each word |
 |---|---|---|---|
 | `silabisiri.yaml` | (a word) | Cezar's syllabifications, `word: syllabification` or `word: [syllabification, ...]`, the default first (see *Syllabification source*) | has the word's letters, and no empty syllable |
-| `invechite.yaml` | `leme` | the obsolete lemmas, in order, each with `lema` (syllabified), `actuala`, `tulpina` and `fara_forme` (`true` or `false`; by default `false`), see *Obsolete forms* | `tulpina` starts `lema`; with `fara_forme: true`, `actuala` has at least as many letters as `tulpina` |
-| | `iare_pastrate` | the lemmas in -iare that are no long infinitives (see *Syllabification source*) | ends in -iare |
+| `invechite.yaml` | `leme` | the obsolete lemmas, in order, each with `lema` (syllabified), `actuala` and `tulpina`, see *Obsolete forms* | `tulpina` starts `lema` |
+| | `iare_pastrate` | the lemmas in -iare that are no long infinitives (see *Syllabification source*), which get no forms from `paradigme.yaml` | ends in -iare |
 | | `iea_pastrate` | the lemmas whose *iea* is not the old spelling, kept as written (see *Rule*) | holds iea |
 | `ee.yaml` | `nume` | the feminine names of persons (see *Optional rule: -eẹ/aẹ/oẹ*) | ends in -eea, -ee or -oe |
 | | `ae_oe` | the words in -ae/-oe of the -eẹ/aẹ/oẹ rule; the names in -oe of `nume` count as its words, and are not written in it | ends in -ae or -oe; is no name in -oe of `nume` |
@@ -218,6 +229,21 @@ The hand lists of the rules, the steps of the fallback rules and their exception
 | `a-i.yaml` | `radacini_cu_a` | the roots whose words keep â (see *Optional rule: â → î*) | holds â |
 | `necunoscute.yaml` | `iesc` | the endings of an -esc adjective after i (see *Unknown words*) | |
 | `clase.yaml` | (a capital) | the classes of letters of the contexts, `L: [p, b, f, v, m]` (see below) | a letter or a digraph |
+
+The paradigms of the lemmas that dexonline lists without one are `paradigme.yaml`, a list of entries, in order (see *Lemmas without a paradigm*); the first entry whose ending a lemma has, and whose `exceptii` don't hold it, gives the lemma its forms. An entry's keys:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `terminatie` | yes | the ending of its lemmas and of its model |
+| `model` | yes | a lemma with a paradigm in dexonline, which ends in `terminatie` |
+| `exceptii` | no | the lemmas with the ending that are not inflected like the model; those of `invechite.yaml: iare_pastrate` get no forms, and are not written here |
+| `exemple` | yes | lemmas without a paradigm that the entry gives forms to |
+
+```yaml
+- terminatie: iare
+  model: apreciare
+  exemple: [subliniare, plagiare, tăiare]
+```
 
 The steps of the fallback rules are `pasi.yaml`, a list of steps, in order (see the fallback table, under *Syllabification source*). The first step that applies to a pair of vowels decides it. A step's keys:
 
@@ -279,17 +305,18 @@ An entry applies to a pair of vowels when one of its patterns holds both vowels,
 ```
 
 The format:
-- YAML 1.2, in UTF-8, with or without a byte order mark. A file maps its keys to their values (`silabisiri.yaml` maps words, `clase.yaml` classes), and every key is required, except in a table or in `pasi.yaml`, a list of entries or steps, each mapping its keys to their values. A list is written `[a, b]`, or one `- a` per line. Every value is text: `n`, `no`, `on` and `true` are words, not booleans.
+- YAML 1.2, in UTF-8, with or without a byte order mark. A file maps its keys to their values (`silabisiri.yaml` maps words, `clase.yaml` classes), and every key is required, except in a table, in `paradigme.yaml` or in `pasi.yaml`, a list of entries or steps, each mapping its keys to their values. A list is written `[a, b]`, or one `- a` per line. Every value is text: `n`, `no`, `on` and `true` are words, not booleans.
 - Keys are lowercase ASCII with `_`, except the classes of `clase.yaml`, a capital each. Words are written in lower case, in the standard orthography: NFC, ș/ț with a comma below, â inside words.
-- Order is kept where it matters: the syllabifications of a word and the lemmas of `leme`, the first being the default; the steps of `pasi.yaml` and the entries of a table, the first that applies deciding.
-- `#` starts a comment. Comments explain; they never change a spelling, and the data file's rules don't include them, nor the examples, counterexamples and `reper_dex` of the steps and of the tables, nor the names of the steps (see *Data*).
+- Order is kept where it matters: the syllabifications of a word and the lemmas of `leme`, the first being the default; the steps of `pasi.yaml`, the entries of a table and those of `paradigme.yaml`, the first that applies deciding.
+- `#` starts a comment. Comments explain; they never change a spelling, and the data file's rules don't include them, nor the examples, counterexamples and `reper_dex` of the steps and of the tables, nor the examples of `paradigme.yaml`, nor the names of the steps (see *Data*).
 - Anchors (`&`), tags (`!`) and a second document (`---`, `...`) are not used.
 
 The loading checks run when the core is built, which an error stops, and with `cargo run -p grafia-reguli`, which in CI also shows each message on its line of the pull request. A message gives the file, the line and the column, in Romanian: `reguli/ee.yaml:3:30: eroare: „zoş” are ş cu sedilă; scrie ș, cu virgulă.` They check:
-- the YAML syntax; the keys, none unknown, repeated or missing; the type of each value (a list, a word, `true` or `false`), and that none is empty, an empty value being reported at its key; that `silabisiri.yaml`, `pasi.yaml` and the tables are not empty; and that each YAML file of `reguli/` is a rule file (the other files, hidden or not in .yaml/.yml, such as .DS_Store or an editor's backup, are left alone);
+- the YAML syntax; the keys, none unknown, repeated or missing; the type of each value (a list or a word), and that none is empty, an empty value being reported at its key; that `silabisiri.yaml`, `paradigme.yaml`, `pasi.yaml` and the tables are not empty; and that each YAML file of `reguli/` is a rule file (the other files, hidden or not in .yaml/.yml, such as .DS_Store or an editor's backup, are left alone);
 - the characters: an error for ş/ţ with a cedilla, ã, a decomposed letter, a capital other than a class of a context, a space, a hyphen outside a syllabification, a `^` or a `$` other than those of a pattern or a context above, and any other character outside the Romanian alphabet; a warning for î inside a word (*neînțeles* is right);
 - no word twice in a list, no syllabification twice for a word, no lemma twice in `leme`; in an entry of a table or a step, no pattern, prefix, item or word twice in its list (`reper_dex` included), and no word both in `exemple` and in `contraexemple`; no letter twice in a class;
 - each word as the table of the lists says, and each pattern of a table holding the table's pair;
+- the entries of `paradigme.yaml`: the model, each exception and each example end in `terminatie`; no word is both an exception and an example; no lemma of `invechite.yaml: iare_pastrate` is an exception or an example, since it gets no forms; and each example gets its forms from the entry, not from an earlier one whose ending it has too: `reguli/paradigme.yaml:2:51: eroare: „vistiereasă” primește formele intrării de la rândul 1 (-easă, ca boiereasă), nu pe ale acesteia.`;
 - the classes: each named by a single capital other than C and V, with letters and digraphs of at most two letters; a capital of a context is C, V or a class of `clase.yaml`;
 - the steps: `rezultat` is `hiat` or `diftong`, `doar` is `verb`, `rest_cunoscut` a number of letters; `prefixe` asks for `rest_cunoscut` and takes no `tipar` and no context, `rest_cunoscut` and `non_prefixe` ask for `prefixe`, and a context asks for a `tipar`; each pattern of a step holds two vowels side by side; `exemple` is required unless `tabel`, and `contraexemple` with `non_ante`, `non_post`, `non_prefixe`, `rest_cunoscut` or `doar`; no name twice;
 - the tables of the steps: a step with `tabel` names a table, holds its pair in a pattern, has its result, and has no `exemple`, `contraexemple` or `reper_dex`; each table is named by exactly one step;
@@ -302,11 +329,12 @@ The rules checks run with the tests, `cargo test`, and with `cargo xtask reguli`
 
 The data checks run on an export of dexonline's records (see *Data*), with `grafia-pipeline check`, and with `grafia-pipeline build` before it builds the data file, which an error stops; `cargo xtask reguli` runs them on the pinned export after the rules checks, and CI shows each message on its line of the pull request. They check:
 - each word of `reper_dex`: it is a DEX-MDA-DOOM lemma (a long infinitive in -iare read as its -iere form), and the entry or the step decides, by the fallback rules alone, at least one of its pairs that can change a spelling (ie, ia, ea, oa, and the final ii of a verb); each of these pairs is covered by the dexonline syllabification of one of its DEX-MDA-DOOM lexemes or, where none covers it, by its pronunciation note of DEX '98, or else DEX '96 (`[Pr.: …]`), and every one that covers it cuts it as the rule does. A lexeme whose syllabification covers no such pair (a name with none: *Boier*) neither backs nor contradicts it. Any other case is an error: `reguli/pasi.yaml:175:23: eroare: reper_dex „bielă”: dexonline (DOOM) îl silabisește bi-e-lă, deci ie e hiat acolo, iar pasul acesta face perechea diftong.`;
-- the lemmas of the lists that apply only to dexonline's records (`invechite.yaml`: the `lema` and `actuala` of `leme`, `iare_pastrate`, `iea_pastrate`) are lemmas of dexonline: a warning, since the entry then applies to no word, but an error for `actuala`, whose forms the obsolete lemma's are paired with. The other lists apply to unknown words too, so a word missing from dexonline is no error (*Cloe*).
+- the lemmas of the lists that apply only to dexonline's records (`invechite.yaml`: the `lema` and `actuala` of `leme`, `iare_pastrate`, `iea_pastrate`) are lemmas of dexonline: a warning, since the entry then applies to no word, but an error for `actuala`, whose forms the obsolete lemma's are paired with. The other lists apply to unknown words too, so a word missing from dexonline is no error (*Cloe*);
+- the entries of `paradigme.yaml`: the model is a lemma of dexonline with a paradigm, each of whose forms starts with the model without its ending, or else an error (`reguli/paradigme.yaml:17:10: eroare: „boiereasă” n-are paradigmă în dexonline, deci nu poate fi model; alege o lemă cu paradigmă.`); each example is a lemma that dexonline lists without a paradigm, or else an error, since the entry gives it no form; each exception too, or else a warning, since it then excepts no word.
 
 ## Data
 
-The word data comes in one file, `grafia.dat` (its layout is in `crates/core/src/datafile.rs`). Besides five tables, it holds the format version, the date of the dexonline data it was built from (the day of dexonline's latest change to a lexeme or a definition), the rules it was built with, and a checksum, checked when the file is opened. The rules are `RULES_HASH`, a hash of the code of the files of `crates/core/src/rules/` and of `build.rs`, and of the code the rule files compile to (their values, not their comments, nor the examples and `reper_dex` of the steps and of the tables, nor the names of the steps; see *Rule files*), without comments or whitespace: the web app's build refuses a data file built with other rules. The tables are each keyed on a normalized word:
+The word data comes in one file, `grafia.dat` (its layout is in `crates/core/src/datafile.rs`). Besides five tables, it holds the format version, the date of the dexonline data it was built from (the day of dexonline's latest change to a lexeme or a definition), the rules it was built with, and a checksum, checked when the file is opened. The rules are `RULES_HASH`, a hash of the code of the files of `crates/core/src/rules/` and of `build.rs`, and of the code the rule files compile to (their values, not their comments, nor the examples and `reper_dex` of the steps and of the tables, nor the examples of `paradigme.yaml`, nor the names of the steps; see *Rule files*), without comments or whitespace: the web app's build refuses a data file built with other rules. The tables are each keyed on a normalized word:
 - `forms`: a form → `concise`, its concise spelling; `concise_ee`, its spelling with the -eẹ/aẹ/oẹ rule when that differs from `concise`; `alternatives`, a homograph's other spellings; and `current`, an obsolete form's current form (see *Obsolete forms*).
 - `eu_lemmas`: every normalized lemma in -eu, for unknown plurals in -eele/-eelor (see *Unknown words*).
 - `ea_lemmas`: every normalized lemma in -ea, for unknown genitives in -eei (see *Unknown words*).
@@ -317,4 +345,4 @@ The same tables always give the same file, byte for byte.
 
 The file is built from an export of dexonline's records: the pipeline input described below, the words the prefix rule may find and the date of the data. The export is published as an archive on a release of the repository, `dexonline-YYYY-MM-DD` (the date of the data), and `dexonline.lock` pins it by its SHA-256. The file is not committed: the repository's CI builds it from the pinned export, with the rules it then ships with, and so does anyone with `cargo xtask data`. The same export and rules give the same file, byte for byte. Only a dexonline update needs dexonline's database itself, to make a new export.
 
-`forms` stores only forms that can differ: those containing ie/ia/ea/oa or iăr, or ending in -ee, -eea, -eei, -eele, -eelor, -euri, -eurile, -eurilor or -oae, the forms of the lemmas in `ee.yaml: ae_oe` (*Nae*, *aloei*), the forms of obsolete lemmas (*alineez*), and, built from `ee.yaml: nume`, the genitive and articulated plural (-i, -le, -lor added to the name, its final -a dropped) of each listed name that dexonline lists without them (*Andreei*, *Andreele*, *Andreelor* ← *Andreea*; *Zoei* ← *Zoe*). The pipeline input per inflected form is: the form, its lemma, the lemma's dexonline hyphenation (complete, partial or empty), the number (S/P), whether the lemma is a verb (dexonline model V or VT), whether it is a lowercase feminine noun or unclassified (model F, T or IL; for long infinitives in -iare), and whether it is DEX-MDA-DOOM: it has an active definition of its own (whose headword is the lexeme) from a source whose short name starts with MDA, DEX, NODEX or DOOM (MDA2, DEX '09, NODEX, DOOM 3, ...; not the internal *dexonline*), the form's inflection and variant, which pair the forms of an obsolete lemma with those of its current lemma, and whether the lemma is a masculine noun or an adjective (model M or A), which makes a lemma in -eu the masculine of its -ee feminine (*zeu*, *zee*).
+`forms` stores only forms that can differ: those containing ie/ia/ea/oa or iăr, or ending in -ee, -eea, -eei, -eele, -eelor, -euri, -eurile, -eurilor or -oae, the forms of the lemmas in `ee.yaml: ae_oe` (*Nae*, *aloei*), the forms of obsolete lemmas (*alineez*), and, built from `ee.yaml: nume`, the genitive and articulated plural (-i, -le, -lor added to the name, its final -a dropped) of each listed name that dexonline lists without them (*Andreei*, *Andreele*, *Andreelor* ← *Andreea*; *Zoei* ← *Zoe*). The forms that `paradigme.yaml` gives to the lemmas without a paradigm are stored like those of dexonline's records (*rachiareasa*, *subliniarea*; not *ahcese*, which has nothing to change). The pipeline input per inflected form is: the form, its lemma, the lemma's dexonline hyphenation (complete, partial or empty), the number (S/P), whether the lemma is a verb (dexonline model V or VT), whether it is a lowercase feminine noun or unclassified (model F, T or IL; for long infinitives in -iare), and whether it is DEX-MDA-DOOM: it has an active definition of its own (whose headword is the lexeme) from a source whose short name starts with MDA, DEX, NODEX or DOOM (MDA2, DEX '09, NODEX, DOOM 3, ...; not the internal *dexonline*), the form's inflection and variant, which pair the forms of an obsolete lemma with those of its current lemma, and, 85 in every record of a lemma with the flag F, mark a lemma without a paradigm (see *Lemmas without a paradigm*), and whether the lemma is a masculine noun or an adjective (model M or A), which makes a lemma in -eu the masculine of its -ee feminine (*zeu*, *zee*).

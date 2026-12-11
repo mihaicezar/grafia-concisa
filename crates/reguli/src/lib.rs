@@ -22,6 +22,9 @@ pub use rust::{meta, rust};
 pub const SILABISIRI: &str = "silabisiri.yaml";
 /// The obsolete lemmas: their file and key.
 pub const LEME: (&str, &str) = ("invechite.yaml", "leme");
+/// The paradigms of the lemmas that dexonline lists without one: a list of entries, each with
+/// an ending and a model word.
+pub const PARADIGME: &str = "paradigme.yaml";
 /// The classes of letters of the contexts, which map a capital to its letters and digraphs.
 pub const CLASE: &str = "clase.yaml";
 /// The steps of the fallback rules, in order.
@@ -105,10 +108,10 @@ pub const CONTRAEXEMPLE: &str = "contraexemple";
 pub const REPER_DEX: &str = "reper_dex";
 
 /// The rule files, in the order of their messages, which is also the order they are read in:
-/// `SILABISIRI`, `LEME`'s file, the files of `LISTS`, `CLASE` (which the contexts of the steps
-/// and of the tables use), `PASI`, then the files of `TABLES`.
+/// `SILABISIRI`, `LEME`'s file, `PARADIGME`, the files of `LISTS`, `CLASE` (which the contexts
+/// of the steps and of the tables use), `PASI`, then the files of `TABLES`.
 pub fn files() -> Vec<&'static str> {
-    let mut files = vec![SILABISIRI, LEME.0];
+    let mut files = vec![SILABISIRI, LEME.0, PARADIGME];
     let lists = LISTS.iter().map(|l| l.file);
     for file in lists.chain([CLASE, PASI]).chain(TABLES.iter().map(|t| t.file)) {
         if !files.contains(&file) {
@@ -159,8 +162,24 @@ pub struct Obsolete {
     pub actuala: Value,
     /// The stem its forms start with: aline.
     pub tulpina: Value,
-    /// dexonline lists it without its forms.
-    pub fara_forme: bool,
+}
+
+/// An entry of `paradigme.yaml`: the lemmas with its ending that dexonline lists without a
+/// paradigm get the forms of its model, the model's ending replaced by theirs (boiereasă,
+/// boieresei -> rachiareasă, rachiaresei).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Paradigm {
+    /// Where it starts (its first key).
+    pub line: usize,
+    pub col: usize,
+    /// The ending of its lemmas and of its model: easă.
+    pub terminatie: Value,
+    /// A lemma with a paradigm in dexonline, with the ending: boiereasă.
+    pub model: Value,
+    /// The lemmas with the ending that are not inflected like the model.
+    pub exceptii: Vec<Value>,
+    /// Lemmas without a paradigm that it gives forms to.
+    pub exemple: Vec<Value>,
 }
 
 /// An entry of an exception table: where it starts (its first key), its patterns, its contexts
@@ -215,6 +234,8 @@ pub struct Rules {
     pub silabisiri: Vec<(Value, Vec<Value>)>,
     /// `leme` in `invechite.yaml`.
     pub leme: Vec<Obsolete>,
+    /// `paradigme.yaml`: its entries, in order.
+    pub paradigme: Vec<Paradigm>,
     /// The words written in each list of `LISTS`, by its constant.
     pub lists: BTreeMap<&'static str, Vec<Value>>,
     /// The entries of each table of `TABLES`, in order, by its file.

@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use grafia_reguli::{
-    CLASE, LEME, LISTS, Level, Message, PASI, SILABISIRI, TABLES, default_dir, files, list, load, load_texts, meta,
-    read_texts, rust, shown, table,
+    CLASE, LEME, LISTS, Level, Message, PARADIGME, PASI, SILABISIRI, TABLES, default_dir, files, list, load,
+    load_texts, meta, read_texts, rust, shown, table,
 };
 
 /// The steps of a pasi.yaml that consult the four tables, on its lines 1 to 4.
@@ -101,17 +101,34 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     ("silabisiri.yaml", "vier: [vier, vi-er, vie-r]", &[]),
     // invechite.yaml
     ("invechite.yaml", "leme: a-li-ne-a\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:1:1: eroare: „leme” e o listă de leme învechite, fiecare cu lema, actuala și tulpina ei."]),
-    ("invechite.yaml", "leme: [a-li-ne-a]\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:1:8: eroare: o lemă din „leme” are cheile lema, actuala, tulpina și, dacă e cazul, fara_forme."]),
+    ("invechite.yaml", "leme: [a-li-ne-a]\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:1:8: eroare: o lemă din „leme” are cheile lema, actuala și tulpina."]),
     ("invechite.yaml", "leme: [{}]\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:1:8: eroare: lipsește cheia „lema”.", "reguli/invechite.yaml:1:8: eroare: lipsește cheia „actuala”.", "reguli/invechite.yaml:1:8: eroare: lipsește cheia „tulpina”."]),
-    ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actual: alinia, tulpina: aline}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:6: eroare: lipsește cheia „actuala”.", "reguli/invechite.yaml:2:23: eroare: „actual” nu e o cheie cunoscută aici; cheile sunt lema, actuala, tulpina și fara_forme."]),
+    ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actual: alinia, tulpina: aline}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:6: eroare: lipsește cheia „actuala”.", "reguli/invechite.yaml:2:23: eroare: „actual” nu e o cheie cunoscută aici; cheile sunt lema, actuala și tulpina."]),
     ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actuala: [alinia], tulpina: aline}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:23: eroare: „actuala” are un singur cuvânt, nu o listă."]),
-    ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actuala: alinia, tulpina: aline, fara_forme: da}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:68: eroare: „fara_forme” e true sau false, nu „da”."]),
-    ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actuala: alinia, tulpina: aline, fara_forme: false}\n  - {lema: a-li-ni, actuala: alina, tulpina: alin, fara_forme: true}\niare_pastrate: []\niea_pastrate: []", &[]),
+    // fara_forme is gone: paradigme.yaml gives forms to the lemmas without a paradigm
+    ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actuala: alinia, tulpina: aline, fara_forme: true}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:56: eroare: „fara_forme” nu e o cheie cunoscută aici; cheile sunt lema, actuala și tulpina."]),
     ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actuala: alinia, tulpina: alni}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:49: eroare: tulpina „alni” nu e începutul lemei „alinea”."]),
     ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actuala: a-li-nia, tulpina: aline}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:32: eroare: „a-li-nia” are o cratimă; cratimele despart doar silabele unei silabisiri."]),
     ("invechite.yaml", "leme:\n  - {lema: a-li-ne-ş, actuala: alinia, tulpina: aline}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:12: eroare: „a-li-ne-ş” are ş cu sedilă; scrie ș, cu virgulă."]),
     ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a-, actuala: alinia, tulpina: aline}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:12: eroare: „a-li-ne-a-” are o silabă goală: o cratimă la început, la sfârșit sau două la rând."]),
     ("invechite.yaml", "leme:\n  - {lema: a-li-ne-a, actuala: alinia, tulpina: aline}\n  - {lema: a-lin-e-a, actuala: alina, tulpina: alin}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:3:12: eroare: lema „alinea” apare de două ori în „leme” (întâi la rândul 2); păstreaz-o o singură dată."]),
+    // paradigme.yaml
+    ("paradigme.yaml", "terminatie: easă", &["reguli/paradigme.yaml:1:11: eroare: fișierul e o listă de intrări, fiecare începând cu „- ”."]),
+    ("paradigme.yaml", "[]", &["reguli/paradigme.yaml: eroare: fișierul nu are nicio intrare."]),
+    ("paradigme.yaml", "- easă", &["reguli/paradigme.yaml:1:3: eroare: o intrare are cheile terminatie, model, exemple și exceptii."]),
+    ("paradigme.yaml", "- {}", &["reguli/paradigme.yaml:1:3: eroare: lipsește cheia „terminatie”.", "reguli/paradigme.yaml:1:3: eroare: lipsește cheia „model”.", "reguli/paradigme.yaml:1:3: eroare: lipsește cheia „exemple”."]),
+    ("paradigme.yaml", "- {terminatie: easă, model: boiereasă, exemple: [vistiereasă], exceptie: [pleasă]}", &["reguli/paradigme.yaml:1:64: eroare: „exceptie” nu e o cheie cunoscută aici; cheile sunt terminatie, model, exemple și exceptii."]),
+    ("paradigme.yaml", "- {terminatie: easă, model: [boiereasă], exemple: [vistiereasă]}", &["reguli/paradigme.yaml:1:22: eroare: „model” are un singur cuvânt, nu o listă."]),
+    ("paradigme.yaml", "- {terminatie: eaşă, model: boiereasă, exemple: [vistiereasă]}", &["reguli/paradigme.yaml:1:16: eroare: „eaşă” are ş cu sedilă; scrie ș, cu virgulă."]),
+    ("paradigme.yaml", "- {terminatie: easă, model: boierese, exceptii: [pleasa], exemple: [vistiereasă, casierese]}", &["reguli/paradigme.yaml:1:29: eroare: „boierese” nu se termină în -easă, terminația intrării.", "reguli/paradigme.yaml:1:50: eroare: „pleasa” nu se termină în -easă, terminația intrării.", "reguli/paradigme.yaml:1:82: eroare: „casierese” nu se termină în -easă, terminația intrării."]),
+    ("paradigme.yaml", "- {terminatie: easă, model: boiereasă, exceptii: [], exemple: [vistiereasă, vistiereasă]}", &["reguli/paradigme.yaml:1:40: eroare: „exceptii” e o listă goală.", "reguli/paradigme.yaml:1:77: eroare: „vistiereasă” apare de două ori în „exemple” (întâi la rândul 1); păstrează-l o singură dată."]),
+    ("paradigme.yaml", "- {terminatie: easă, model: boiereasă, exceptii: [pleasă], exemple: [pleasă]}", &["reguli/paradigme.yaml:1:70: eroare: „pleasă” e și în exceptii, și în exemple; păstrează-l într-una singură."]),
+    ("paradigme.yaml", "- {terminatie: easă, model: boiereasă, exemple: [jupîneasă]}", &["reguli/paradigme.yaml:1:50: avertisment: „jupîneasă” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles."]),
+    // an example gets the forms of the first entry whose ending it has, unless that entry excepts it
+    ("paradigme.yaml", "- {terminatie: easă, model: boiereasă, exemple: [casiereasă]}\n- {terminatie: reasă, model: boiereasă, exemple: [vistiereasă]}", &["reguli/paradigme.yaml:2:51: eroare: „vistiereasă” primește formele intrării de la rândul 1 (-easă, ca boiereasă), nu pe ale acesteia."]),
+    ("paradigme.yaml", "- {terminatie: easă, model: boiereasă, exceptii: [vistiereasă], exemple: [casiereasă]}\n- {terminatie: reasă, model: boiereasă, exemple: [vistiereasă]}", &[]),
+    // the lemmas of invechite.yaml: iare_pastrate get no forms: no exception, no example
+    ("paradigme.yaml", "- {terminatie: iare, model: apreciare, exceptii: [mobiliare], exemple: [fiare]}", &["reguli/paradigme.yaml:1:51: eroare: „mobiliare” e deja în invechite.yaml: iare_pastrate, ale cărui leme nu primesc forme; șterge-l de aici.", "reguli/paradigme.yaml:1:73: eroare: „fiare” e în invechite.yaml: iare_pastrate, ale cărui leme nu primesc forme; alege alt exemplu."]),
     ("invechite.yaml", "leme: []\niare_pastrate: [fiare, fiere]\niea_pastrate: []", &["reguli/invechite.yaml:2:24: eroare: „fiere” nu se termină în -iare, ca toate cuvintele din „iare_pastrate”."]),
     ("invechite.yaml", "leme: []\niare_pastrate: []\niea_pastrate: [hygiea, carnegie]", &["reguli/invechite.yaml:3:24: eroare: „carnegie” nu are iea, ca toate cuvintele din „iea_pastrate”."]),
     // ee.yaml
@@ -170,14 +187,10 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     ("silabisiri.yaml", "neant:\npiei: piei", &["reguli/silabisiri.yaml:1:1: eroare: „neant” nu are nicio silabisire."]),
     ("silabisiri.yaml", "vier: [vier, '']", &["reguli/silabisiri.yaml:1:1: eroare: „vier” are o silabisire goală."]),
     ("invechite.yaml", "leme:\n  - lema:\n    actuala: alinia\n    tulpina: aline\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:5: eroare: „lema” nu are nicio valoare."]),
-    ("invechite.yaml", "leme:\n  - lema: a-li-ne-a\n    actuala: alinia\n    tulpina: aline\n    fara_forme:\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:5:5: eroare: „fara_forme” nu are nicio valoare."]),
     // a byte order mark (UTF-8 with BOM) is no character of the file
     ("a-i.yaml", "\u{feff}# rădăcinile\nradacini_cu_a: [român, rumân]", &[]),
     ("silabisiri.yaml", "\u{feff}neant: ne-ant", &[]),
     ("necunoscute.yaml", "\u{feff}iesc: [eşti]", &["reguli/necunoscute.yaml:1:8: eroare: „eşti” are ş cu sedilă; scrie ș, cu virgulă."]),
-    // without forms, the current lemma has at least the stem's letters: its stem is as long
-    ("invechite.yaml", "leme:\n  - {lema: ra-chi-a-rea-să, actuala: rachier, tulpina: rachiare, fara_forme: true}\niare_pastrate: []\niea_pastrate: []", &["reguli/invechite.yaml:2:38: eroare: „rachier” are mai puțin de 8 litere, câte are tulpina „rachiare”: tulpina actuală e începutul lui, de aceeași lungime."]),
-    ("invechite.yaml", "leme:\n  - {lema: ra-chi-a-rea-să, actuala: rachiere, tulpina: rachiare, fara_forme: true}\n  - {lema: ra-chi-a-rea-să-ă, actuala: rachier, tulpina: rachiare}\niare_pastrate: []\niea_pastrate: []", &[]),
     // clase.yaml: a class is a capital other than C and V, with letters and digraphs
     ("clase.yaml", "L: [p, b]\nP: [c, ch]\nCC: [x]\nC: [p]\nl: [p]", &["reguli/clase.yaml:3:1: eroare: „CC” nu e un nume de clasă: o clasă se numește cu o singură majusculă, alta decât C și V, care sunt date.", "reguli/clase.yaml:4:1: eroare: „C” nu e un nume de clasă: o clasă se numește cu o singură majusculă, alta decât C și V, care sunt date.", "reguli/clase.yaml:5:1: eroare: „l” nu e un nume de clasă: o clasă se numește cu o singură majusculă, alta decât C și V, care sunt date."]),
     ("clase.yaml", "L: [p, b, p]\nP: [c, chh, Gh]", &["reguli/clase.yaml:1:11: eroare: „p” apare de două ori în „L” (întâi la rândul 1); păstrează-l o singură dată.", "reguli/clase.yaml:2:8: eroare: „chh” are mai mult de două litere; o clasă are litere și digrafe (ch, gh).", "reguli/clase.yaml:2:13: eroare: „Gh” are majuscula „G”; scrie cuvintele cu litere mici."]),
@@ -231,9 +244,9 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     // files that are no YAML, or hidden, are left alone; a YAML file must be a rule file
     ("notes.txt", "x", &[]),
     (".ee.yaml", "x", &[]),
-    ("ee.yml", "x: y", &["reguli/ee.yml: eroare: „ee.yml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
+    ("ee.yml", "x: y", &["reguli/ee.yml: eroare: „ee.yml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
     // a file that is not a rule file
-    ("silabisri.yaml", "neant: ne-ant", &["reguli/silabisri.yaml: eroare: „silabisri.yaml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
+    ("silabisri.yaml", "neant: ne-ant", &["reguli/silabisri.yaml: eroare: „silabisri.yaml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
 ];
 
 /// The rule files of the workspace's reguli/, by name, as load() reads them.
@@ -267,6 +280,7 @@ fn lists() {
         [
             "silabisiri.yaml",
             "invechite.yaml",
+            "paradigme.yaml",
             "ee.yaml",
             "neconvertite.yaml",
             "a-i.yaml",
@@ -288,7 +302,7 @@ fn lists() {
             LISTS.iter().all(|l| l.file != t.file && l.constant != t.constant),
             "{t:?}"
         );
-        assert!(![SILABISIRI, LEME.0, CLASE, PASI].contains(&t.file), "{t:?}");
+        assert!(![SILABISIRI, LEME.0, PARADIGME, CLASE, PASI].contains(&t.file), "{t:?}");
         assert!(
             t.pair.chars().count() == 2 && t.pair.chars().all(|c| "aeiou".contains(c)),
             "{t:?}"
@@ -304,7 +318,7 @@ fn lists() {
             "{l:?}"
         );
         assert!(
-            ![SILABISIRI, CLASE, PASI].contains(&l.file) && (l.file, l.key) != LEME,
+            ![SILABISIRI, PARADIGME, CLASE, PASI].contains(&l.file) && (l.file, l.key) != LEME,
             "{l:?}"
         );
         assert!(l.plus.is_none_or(|(key, _)| list(l.file, key).is_some()), "{l:?}");
@@ -420,7 +434,7 @@ const RUNS: &[Run] = &[
     (&[], true, &["reguli/: fără erori."], true),
     (&[("necunoscute.yaml", "iesc: [eîti]")], false, &["{dir}/necunoscute.yaml:1:8: avertisment: „eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "{dir}/: fără erori, 1 avertisment."], true),
     // the messages by file, in the order of files(), and the files that are no rule files last
-    (&[("zz.yaml", "x: y"), ("necunoscute.yaml", "iesc: [eşti, eîti]"), ("a-i.yaml", "radacini_cu_a: [roman]"), ("silabisiri.yaml", "neant: ne-an")], false, &["{dir}/silabisiri.yaml:1:8: eroare: „ne-an” nu are literele lui „neant”.", "{dir}/a-i.yaml:1:17: eroare: „roman” nu are â, deci nu e o rădăcină care își păstrează â.", "{dir}/necunoscute.yaml:1:8: eroare: „eşti” are ş cu sedilă; scrie ș, cu virgulă.", "{dir}/necunoscute.yaml:1:14: avertisment: „eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "{dir}/zz.yaml: eroare: „zz.yaml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml.", "{dir}/: 4 erori, 1 avertisment."], false),
+    (&[("zz.yaml", "x: y"), ("necunoscute.yaml", "iesc: [eşti, eîti]"), ("a-i.yaml", "radacini_cu_a: [roman]"), ("silabisiri.yaml", "neant: ne-an")], false, &["{dir}/silabisiri.yaml:1:8: eroare: „ne-an” nu are literele lui „neant”.", "{dir}/a-i.yaml:1:17: eroare: „roman” nu are â, deci nu e o rădăcină care își păstrează â.", "{dir}/necunoscute.yaml:1:8: eroare: „eşti” are ş cu sedilă; scrie ș, cu virgulă.", "{dir}/necunoscute.yaml:1:14: avertisment: „eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "{dir}/zz.yaml: eroare: „zz.yaml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml.", "{dir}/: 4 erori, 1 avertisment."], false),
     // in CI, each message is also an annotation
     (&[("a-i.yaml", "radacini_cu_a: [roman]"), ("necunoscute.yaml", "iesc: [eîti]")], true, &["{dir}/a-i.yaml:1:17: eroare: „roman” nu are â, deci nu e o rădăcină care își păstrează â.", "::error file={dir}/a-i.yaml,line=1,col=17::„roman” nu are â, deci nu e o rădăcină care își păstrează â.", "{dir}/necunoscute.yaml:1:8: avertisment: „eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "::warning file={dir}/necunoscute.yaml,line=1,col=8::„eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "{dir}/: 1 eroare, 1 avertisment."], false),
     // an OS's or an editor's files are left alone
@@ -498,7 +512,11 @@ fn rust_code() {
         ("silabisiri.yaml", "neant: ne-ant\nvier: [vier, vi-er]"),
         (
             "invechite.yaml",
-            "leme:\n  - {lema: a-li-ne-a, actuala: alinia, tulpina: aline}\n  - {lema: ra-chi-a-rea-să, actuala: rachiereasă, tulpina: rachiare, fara_forme: true}\niare_pastrate: [fiare]\niea_pastrate: [hygiea]",
+            "leme:\n  - {lema: a-li-ne-a, actuala: alinia, tulpina: aline}\n  - {lema: ra-chi-a-rea-să, actuala: rachiereasă, tulpina: rachiare}\niare_pastrate: [fiare]\niea_pastrate: [hygiea]",
+        ),
+        (
+            "paradigme.yaml",
+            "# -easă\n- {terminatie: easă, model: boiereasă, exemple: [rachiareasă]}\n- {terminatie: iare, model: apreciare, exceptii: [mobiliare], exemple: [subliniare]}",
         ),
         (
             "ee.yaml",
@@ -546,9 +564,13 @@ pub const SYLLABIFICATIONS: &[(&str, &[&str])] = &[
     ("neant", &["ne-ant"]),
     ("vier", &["vier", "vi-er"]),
 ];
-pub const OBSOLETE: &[(&str, &str, &str, bool)] = &[
-    ("a-li-ne-a", "alinia", "aline", false),
-    ("ra-chi-a-rea-să", "rachiereasă", "rachiare", true),
+pub const OBSOLETE: &[(&str, &str, &str)] = &[
+    ("a-li-ne-a", "alinia", "aline"),
+    ("ra-chi-a-rea-să", "rachiereasă", "rachiare"),
+];
+pub const PARADIGMS: &[(&str, &str, &[&str])] = &[
+    ("easă", "boiereasă", &[]),
+    ("iare", "apreciare", &["mobiliare"]),
 ];
 pub const IARE_KEPT: &[&str] = &["fiare"];
 pub const IEA_KEPT: &[&str] = &["hygiea"];
@@ -591,6 +613,7 @@ pub static STEPS: [Step; 9] = [
     let expected_meta = r#"// Generated by grafia-reguli from reguli/ (crates/core/codegen.rs): the lines of the rules, not in RULES_HASH.
 pub const SYLLABIFICATION_LINES: &[usize] = &[1, 2];
 pub const OBSOLETE_LINES: &[usize] = &[2, 3];
+pub const PARADIGM_LINES: &[usize] = &[2, 3];
 pub static TABLES: [&Table; 4] = [&IA_DIPHTHONG, &EA_HIATUS, &IE_HIATUS, &OA_HIATUS];
 pub const ENTRY_LINES: [&[usize]; 4] = [
     &[2, 7],

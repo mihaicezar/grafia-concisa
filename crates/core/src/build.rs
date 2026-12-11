@@ -10,7 +10,9 @@
 //!     lowercase feminine noun or unclassified (dexonline model F, T or IL), which
 //!     marks a lemma in -iare as a long infinitive (rules::long_infinitive); 'I' and the
 //!     form's inflection and variant (I52.0), which pair the forms of an obsolete lemma
-//!     with those of its current lemma (rules::OBSOLETE); 'M' if it is a masculine noun or
+//!     with those of its current lemma (rules::OBSOLETE), and, I85 with 'F' in every
+//!     record of a lemma, mark a lemma that dexonline lists without a paradigm, which
+//!     rules::PARADIGMS gives forms to (see `Paradigms`); 'M' if it is a masculine noun or
 //!     an adjective (dexonline model M or A), which makes a lemma in -eu the masculine of
 //!     its -ee feminine for the -ee rule (zee <- zeu: zeẹle, not zeile).
 //!
@@ -23,10 +25,10 @@ use indexmap::IndexMap;
 
 use crate::Dictionary;
 use crate::rules::{
-    AE_OE, CANDIDATE, EE_NOT_MASCULINE, EE_SPELLING, EURI, HIATUS_SUFFIX, NAMES, OBSOLETE, OBSOLETE_LINES, Origin,
-    Pair, Row, Source, concise_ee, concise_from_reference, concise_from_syllables, dexonline_cuts, ee_final, found,
-    iere_spelling, is_vowel, long_infinitive, normalize, obsolete, revert_text, syllabifications, syllabify_all,
-    syllabify_traced,
+    AE_OE, CANDIDATE, EE_NOT_MASCULINE, EE_SPELLING, EURI, HIATUS_SUFFIX, IARE_KEPT, NAMES, OBSOLETE, OBSOLETE_LINES,
+    Origin, PARADIGMS, Pair, Row, Source, concise_ee, concise_from_reference, concise_from_syllables, dexonline_cuts,
+    ee_final, found, iere_spelling, is_vowel, long_infinitive, normalize, obsolete, revert_text, syllabifications,
+    syllabify_all, syllabify_traced,
 };
 
 /// A record: its fields as read (see the module documentation).
@@ -156,6 +158,114 @@ pub fn reading_traced(
     (syllabified.to_string(), Source::Manual, pairs)
 }
 
+/// The inflection of the one form that dexonline gives a lexeme it has not classified (model T),
+/// as the flag 'I' writes it (I85.0).
+const UNCLASSIFIED: &str = "I85.";
+
+/// True if the `flags` of a record say that its lexeme has no paradigm in dexonline: the
+/// inflection UNCLASSIFIED, and the flag F (a lowercase lemma).
+pub fn unclassified(flags: &HashSet<String>) -> bool {
+    flags.contains("F") && flags.iter().any(|f| f.starts_with(UNCLASSIFIED))
+}
+
+/// The place in rules::PARADIGMS of the entry that gives its forms to `lemma`, if dexonline lists
+/// it without a paradigm: the first whose ending it has and whose exceptions don't hold it; none
+/// for a lemma of rules::IARE_KEPT, which is no long infinitive (mobiliare).
+pub fn paradigm(lemma: &str) -> Option<usize> {
+    if IARE_KEPT.contains(&lemma) {
+        return None;
+    }
+    PARADIGMS
+        .iter()
+        .position(|(ending, _, except)| lemma.ends_with(ending) && !except.contains(&lemma))
+}
+
+/// What the records say of the lemmas that rules::PARADIGMS may give forms to (those with one of
+/// its endings) and of its models: whether dexonline gives each a paradigm, and the forms of each
+/// model.
+#[derive(Debug, Default)]
+pub struct Paradigms {
+    lemmas: IndexMap<String, Lemma>,
+}
+
+/// A lemma of `Paradigms`.
+#[derive(Debug)]
+struct Lemma {
+    /// the hyphenation and the flags of its first record, but its inflection, which its generated
+    /// records take
+    hyphenation: String,
+    flags: Vec<String>,
+    /// every record of it is `unclassified`
+    unclassified: bool,
+    /// a model's records: (form, number, inflection)
+    forms: Vec<(String, String, String)>,
+}
+
+impl Paradigms {
+    /// Takes in a record.
+    pub fn see(&mut self, f: &Fields) {
+        let model = PARADIGMS.iter().any(|(_, m, _)| *m == f.lemma);
+        if !model && !PARADIGMS.iter().any(|(ending, ..)| f.lemma.ends_with(ending)) {
+            return;
+        }
+        let inflection = f.flags.iter().find(|x| x.starts_with('I')).cloned().unwrap_or_default();
+        let lemma = self.lemmas.entry(f.lemma.clone()).or_insert_with(|| {
+            let mut flags: Vec<String> = f.flags.iter().filter(|x| !x.starts_with('I')).cloned().collect();
+            flags.sort();
+            Lemma {
+                hyphenation: f.hyphenation.clone(),
+                flags,
+                unclassified: true,
+                forms: Vec::new(),
+            }
+        });
+        lemma.unclassified = lemma.unclassified && unclassified(&f.flags);
+        if model {
+            lemma.forms.push((f.form.clone(), f.number.clone(), inflection));
+        }
+    }
+
+    /// Whether dexonline lists `lemma` without a paradigm; None if no record of it was taken in.
+    pub fn unclassified(&self, lemma: &str) -> Option<bool> {
+        self.lemmas.get(lemma).map(|l| l.unclassified)
+    }
+
+    /// The records of `model`, a model of rules::PARADIGMS: (form, number, inflection).
+    pub fn forms(&self, model: &str) -> &[(String, String, String)] {
+        self.lemmas.get(model).map_or(&[], |l| l.forms.as_slice())
+    }
+
+    /// The records of the forms that rules::PARADIGMS gives to the lemmas dexonline lists without a
+    /// paradigm, each with the place of its entry: each form of the entry's model, the model's
+    /// ending replaced by the lemma's (rachiaresei <- boieresei), but the lemma itself, with the
+    /// lemma's hyphenation and flags, and the model's number and inflection.
+    pub fn records(&self) -> Vec<(Record, usize)> {
+        let mut out = Vec::new();
+        for (lemma, l) in &self.lemmas {
+            let Some(i) = paradigm(lemma).filter(|_| l.unclassified) else {
+                continue;
+            };
+            let (ending, model, _) = PARADIGMS[i];
+            let stem = &model[..model.len() - ending.len()];
+            let base = &lemma[..lemma.len() - ending.len()];
+            for (form, number, inflection) in self.forms(model) {
+                let Some(rest) = form.strip_prefix(stem) else {
+                    continue;
+                };
+                let form = format!("{base}{rest}");
+                if form == *lemma {
+                    continue;
+                }
+                let mut fields = vec![form, lemma.clone(), l.hyphenation.clone(), number.clone()];
+                fields.extend(l.flags.iter().cloned());
+                fields.push(inflection.clone());
+                out.push((Record(fields), i));
+            }
+        }
+        out
+    }
+}
+
 /// The database: the tables of the spec's *Data* section.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Tables {
@@ -266,6 +376,9 @@ struct Entry {
 /// A form in rules::SYLLABIFICATIONS takes all its spellings from there, whatever
 /// its lemma, the default first (piei: pẹi, then piei; by its records, piei <- pia pi-a
 /// would win alone).
+/// A lemma that dexonline lists without a paradigm gets the forms of rules::PARADIGMS (see
+/// `Paradigms`), read after dexonline's records: a form that these give, of any lemma, is not
+/// generated (rachiareasa, rachiaresei <- rachiareasă, like boiereasa, boieresei).
 /// All lemmas in -eu and -ea are stored too (tables eu_lemmas, ea_lemmas), for
 /// the -ee rule on unknown words: plurals in -eele/-eelor (bombeele <- bombeu)
 /// and genitives in -eei (Andreei <- Andreea). So are the lemmas in -iesc, with
@@ -312,6 +425,7 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
         "ee_no_rule",
         "homographs",
         "obsolete",
+        "paradigm_records",
     ]
     .into_iter()
     .map(|k| (k.to_string(), 0))
@@ -329,27 +443,59 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
     // the names of rules::NAMES that dexonline lists, for their genitive and plural
     let mut names: HashSet<String> = HashSet::new();
     let mut tables = Tables::default();
+    // the lemmas that rules::PARADIGMS may give forms to, then the records of the forms it gives,
+    // read after dexonline's
+    let mut paradigms = Paradigms::default();
+    let mut generated_records: Option<std::vec::IntoIter<(Record, usize)>> = None;
+    // the rows of dexonline's records, which come before those of the generated ones; the records
+    // end at their first None (fused: a stream that stops at an error could go on after it)
+    let mut read_rows = 0;
+    let mut records = records.into_iter().fuse();
 
-    for record in records {
-        add(&mut stats, "read", 1);
+    loop {
+        let (record, generated) = match records.next() {
+            Some(record) => (record, false),
+            None => {
+                let next = generated_records
+                    .get_or_insert_with(|| {
+                        read_rows = rows.len();
+                        paradigms.records().into_iter()
+                    })
+                    .next();
+                match next {
+                    Some((record, _)) => (record, true),
+                    None => break,
+                }
+            }
+        };
+        if !generated {
+            add(&mut stats, "read", 1);
+        }
+        let fields = record.fields();
+        if !valid(&fields) {
+            add(&mut stats, "invalid", 1);
+            continue;
+        }
+        if !generated {
+            paradigms.see(&fields);
+        }
         let Fields {
             form,
             lemma,
             hyphenation: hyph,
             number,
             flags,
-        } = record.fields();
-
-        if !found(&WORD_FULL, &form) || !found(&WORD_FULL, &lemma) {
-            add(&mut stats, "invalid", 1);
-            continue;
-        }
+        } = fields;
         let (verb, dex) = (flags.contains("V"), flags.contains("D"));
         let inflection = flags.iter().find(|f| f.starts_with('I')).cloned();
         if let Some(i) = &inflection
             && OBSOLETE.iter().any(|(_, current, ..)| *current == lemma)
         {
             currents.entry((lemma.clone(), i.clone())).or_insert(form.clone());
+        }
+        // a generated form that dexonline gives, of any lemma, is not generated
+        if generated && rows.get_index_of(&form).is_some_and(|i| i < read_rows) {
+            continue;
         }
         if lemma.ends_with("eu") {
             tables.eu_lemmas.insert(lemma.clone());
@@ -373,6 +519,9 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
         let ee_form = ee_final(&form);
         let candidate = found(&CANDIDATE, &form) || ee_form || obsolete(&lemma).is_some();
         if !candidate {
+            if generated {
+                continue;
+            }
             add(&mut stats, "no_candidate", 1);
             if found(&EE_SPELLING, &form) {
                 let entry = unchanged.entry(form).or_insert(false);
@@ -381,6 +530,9 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
             continue;
         }
 
+        if generated {
+            add(&mut stats, "paradigm_records", 1);
+        }
         // the spelling to convert, and its lemma
         let spelling = spelled_from(&form, &lemma, &hyph, verb, flags.contains("F"));
         let (spelled, long_inf) = (spelling.spelled, spelling.long_infinitive);
@@ -678,4 +830,10 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
     add(&mut stats, "ea_lemmas", count(tables.ea_lemmas.len()));
     add(&mut stats, "iesc_lemmas", count(tables.iesc_lemmas.len()));
     (tables, stats)
+}
+
+/// True if the form and the lemma of a record are one word each: the build skips the other
+/// records, so `Paradigms` takes in only these, wherever it is fed.
+pub fn valid(f: &Fields) -> bool {
+    found(&WORD_FULL, &f.form) && found(&WORD_FULL, &f.lemma)
 }

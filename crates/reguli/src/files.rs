@@ -6,8 +6,9 @@ use marked_yaml::types::{MarkedMappingNode, MarkedSequenceNode};
 
 use crate::yaml::{At, File, VOWELS, duplicates, join, node_at, value};
 use crate::{
-    CLASE, CONTEXTS, CONTRAEXEMPLE, EXEMPLE, Entry, GIVEN_CLASSES, LEME, LISTS, Level, List, Message, Obsolete, PASI,
-    REPER_DEX, Rules, SILABISIRI, Shape, Step, TABLES, TIPAR, Table, Texts, Value, files, is_yaml, list, table,
+    CLASE, CONTEXTS, CONTRAEXEMPLE, EXEMPLE, Entry, GIVEN_CLASSES, LEME, LISTS, Level, List, Message, Obsolete,
+    PARADIGME, PASI, Paradigm, REPER_DEX, Rules, SILABISIRI, Shape, Step, TABLES, TIPAR, Table, Texts, Value, files,
+    is_yaml, list, table,
 };
 
 /// The rules of the files in `texts`, by name (None: a file that couldn't be read, already in
@@ -44,6 +45,14 @@ pub(crate) fn read(texts: &Texts, mut messages: Vec<Message>, dir: &str) -> (Opt
         if name == PASI {
             if let Some(seq) = text.as_deref().and_then(|text| f.sequence(text)) {
                 rules.pasi = steps(&mut f, &seq);
+            }
+            continue;
+        }
+        if name == PARADIGME {
+            if let Some(seq) = text.as_deref().and_then(|text| f.sequence(text)) {
+                // invechite.yaml, read before
+                let kept = rules.lists.get("IARE_KEPT").cloned().unwrap_or_default();
+                rules.paradigme = paradigme(&mut f, &seq, &kept);
             }
             continue;
         }
@@ -677,6 +686,116 @@ fn silabisiri(f: &mut File, map: &MarkedMappingNode, rules: &mut Rules) {
     }
 }
 
+/// The keys of an entry of `paradigme.yaml`: the required ones, then the others.
+const PARADIGM_REQUIRED: [&str; 3] = ["terminatie", "model", EXEMPLE];
+const PARADIGM_OPTIONAL: [&str; 1] = ["exceptii"];
+
+/// `paradigme.yaml`: its entries, each with an ending, and a model, exceptions and examples that
+/// end in it, no word twice in a list, nor both an exception and an example; each example gets
+/// its forms from its own entry, the first whose ending it has and which doesn't except it. The
+/// lemmas of `kept`, those of `invechite.yaml: iare_pastrate`, get no forms, so they are no
+/// example, and no exception either: that is already written there.
+fn paradigme(f: &mut File, seq: &MarkedSequenceNode, kept: &[Value]) -> Vec<Paradigm> {
+    // an empty file would drop every paradigm without a word
+    if seq.is_empty() {
+        f.error((0, 0), "fișierul nu are nicio intrare.".into());
+    }
+    let mut paradigms = Vec::new();
+    for item in seq.iter() {
+        let Some(map) = item.as_mapping() else {
+            f.error(
+                node_at(item),
+                format!(
+                    "o intrare are cheile {}.",
+                    join(&[&PARADIGM_REQUIRED[..], &PARADIGM_OPTIONAL[..]].concat(), "și")
+                ),
+            );
+            continue;
+        };
+        let at: At = map.keys().next().map_or(node_at(item), |k| value(k).at());
+        let fields = f.fields(map, &PARADIGM_REQUIRED, &PARADIGM_OPTIONAL, at);
+        let mut scalar = |k: &str| fields.get(k).and_then(|(key, node)| f.scalar(key, node));
+        let (terminatie, model) = (scalar("terminatie"), scalar("model"));
+        let exceptii = words_of(f, &fields, "exceptii");
+        let exemple = words_of(f, &fields, EXEMPLE);
+        let (Some(terminatie), Some(model)) = (terminatie, model) else {
+            continue;
+        };
+        let ending = f.letters(&terminatie, false);
+        for w in std::iter::once(&model).chain(&exceptii).chain(&exemple) {
+            if f.letters(w, false) {
+                f.inner_i(w);
+                if ending && !w.text.ends_with(&terminatie.text) {
+                    f.error(
+                        w.at(),
+                        format!(
+                            "„{}” nu se termină în -{}, terminația intrării.",
+                            w.text, terminatie.text
+                        ),
+                    );
+                }
+            }
+        }
+        for e in &exemple {
+            if exceptii.iter().any(|x| x.text == e.text) {
+                f.error(
+                    e.at(),
+                    format!(
+                        "„{}” e și în exceptii, și în {EXEMPLE}; păstrează-l într-una singură.",
+                        e.text
+                    ),
+                );
+            }
+        }
+        paradigms.push(Paradigm {
+            line: at.0,
+            col: at.1,
+            terminatie,
+            model,
+            exceptii,
+            exemple,
+        });
+    }
+    let is_kept = |w: &Value| kept.iter().any(|k| k.text == w.text);
+    for (j, p) in paradigms.iter().enumerate() {
+        for w in p.exceptii.iter().filter(|w| is_kept(w)) {
+            f.error(
+                w.at(),
+                format!(
+                    "„{}” e deja în {}: iare_pastrate, ale cărui leme nu primesc forme; șterge-l de aici.",
+                    w.text, LEME.0
+                ),
+            );
+        }
+        for w in &p.exemple {
+            if is_kept(w) {
+                f.error(
+                    w.at(),
+                    format!(
+                        "„{}” e în {}: iare_pastrate, ale cărui leme nu primesc forme; alege alt exemplu.",
+                        w.text, LEME.0
+                    ),
+                );
+                continue;
+            }
+            let first = paradigms
+                .iter()
+                .position(|q| w.text.ends_with(&q.terminatie.text) && !q.exceptii.iter().any(|x| x.text == w.text));
+            if let Some(i) = first.filter(|&i| i < j) {
+                let q = &paradigms[i];
+                f.error(
+                    w.at(),
+                    format!(
+                        "„{}” primește formele intrării de la rândul {} (-{}, ca {}), nu pe ale acesteia.",
+                        w.text, q.line, q.terminatie.text, q.model.text
+                    ),
+                );
+            }
+        }
+    }
+    paradigms
+}
+
 /// `leme` in `invechite.yaml`: each obsolete lemma, with its current lemma and its stem.
 fn leme(f: &mut File, key: &Value, node: &Node) -> Vec<Obsolete> {
     let Some(seq) = node.as_sequence() else {
@@ -691,28 +810,14 @@ fn leme(f: &mut File, key: &Value, node: &Node) -> Vec<Obsolete> {
         let Some(map) = item.as_mapping() else {
             f.error(
                 node_at(item),
-                "o lemă din „leme” are cheile lema, actuala, tulpina și, dacă e cazul, fara_forme.".into(),
+                "o lemă din „leme” are cheile lema, actuala și tulpina.".into(),
             );
             continue;
         };
         let at: At = map.keys().next().map_or(node_at(item), |k| value(k).at());
-        let fields = f.fields(map, &["lema", "actuala", "tulpina"], &["fara_forme"], at);
+        let fields = f.fields(map, &["lema", "actuala", "tulpina"], &[], at);
         let mut scalar = |k: &str| fields.get(k).and_then(|(key, node)| f.scalar(key, node));
-        let (lema, actuala, tulpina, fara_forme) = (
-            scalar("lema"),
-            scalar("actuala"),
-            scalar("tulpina"),
-            scalar("fara_forme"),
-        );
-        let fara_forme = match fara_forme {
-            None => false,
-            Some(v) if v.text == "true" => true,
-            Some(v) if v.text == "false" => false,
-            Some(v) => {
-                f.error(v.at(), format!("„fara_forme” e true sau false, nu „{}”.", v.text));
-                false
-            }
-        };
+        let (lema, actuala, tulpina) = (scalar("lema"), scalar("actuala"), scalar("tulpina"));
         let (Some(lema), Some(actuala), Some(tulpina)) = (lema, actuala, tulpina) else {
             continue;
         };
@@ -721,12 +826,10 @@ fn leme(f: &mut File, key: &Value, node: &Node) -> Vec<Obsolete> {
             f.inner_i(&lema);
             syllabification(f, &lema, &lema.text.replace('-', ""));
         }
-        let actuala_letters = f.letters(&actuala, false);
-        if actuala_letters {
+        if f.letters(&actuala, false) {
             f.inner_i(&actuala);
         }
-        let tulpina_letters = f.letters(&tulpina, false);
-        if tulpina_letters && letters && !lema.text.replace('-', "").starts_with(&tulpina.text) {
+        if f.letters(&tulpina, false) && letters && !lema.text.replace('-', "").starts_with(&tulpina.text) {
             f.error(
                 tulpina.at(),
                 format!(
@@ -736,24 +839,7 @@ fn leme(f: &mut File, key: &Value, node: &Node) -> Vec<Obsolete> {
                 ),
             );
         }
-        // without forms, a missing word with the stem takes the current stem: as many letters
-        // of the current lemma as the stem has
-        let n = tulpina.text.chars().count();
-        if fara_forme && tulpina_letters && actuala_letters && actuala.text.chars().count() < n {
-            f.error(
-                actuala.at(),
-                format!(
-                    "„{}” are mai puțin de {n} litere, câte are tulpina „{}”: tulpina actuală e începutul lui, de aceeași lungime.",
-                    actuala.text, tulpina.text
-                ),
-            );
-        }
-        leme.push(Obsolete {
-            lema,
-            actuala,
-            tulpina,
-            fara_forme,
-        });
+        leme.push(Obsolete { lema, actuala, tulpina });
     }
     let lemmas: Vec<Value> = leme.iter().map(|o| o.lema.clone()).collect();
     for (first, again) in duplicates(&lemmas, |l| l.text.replace('-', "")) {

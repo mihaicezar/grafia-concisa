@@ -246,7 +246,9 @@ const HOMOGRAPHS: &[(&str, &[&str])] = &[
     ("alinea", &["alinea", "alinē"]),        // obsolete twice: only the obsolete spellings, alinea's first
     ("alineam", &["alineam", "alinēm"]),
     ("rachiareasă", &["rachierēsă", "rachiarēsă"]),
-    ("rachiareasa", &["rachierēsa", "rachiarēsa"]), // unknown
+    ("rachiareasa", &["rachierēsa", "rachiarēsa"]), // generated (paradigme.yaml), paired with rachiereasa
+    ("rachiaresei", &["rachieresei", "rachiaresei"]),
+    ("subliniarea", &["sublinierē", "subliniarē"]), // generated: a long infinitive in -iare
     ("apreciarea", &["aprecierē", "apreciarē"]),    // a long infinitive in -iare: obsolete
     ("tăiarea", &["tăẹrē", "tăėrē"]),
     ("înjunghiare", &["înjunghiere", "înjunghiare"]), // a hiatus, like înjunghiere (not înjunghėre)
@@ -270,10 +272,10 @@ const LONG_INFINITIVE_RECORDS: &[&[&str]] = &[
     &["tăiarea", "tăiare", "", "S", "F"],
     &["înjunghiare", "înjunghiare", "", "S", "F"], // no hyphenation: its own spelling keeps the -iere cuts
     &["fiare", "fiare", "", "S", "F"],             // rules::IARE_KEPT: no long infinitive
-    &["mobiliare", "mobiliare", "", "S", "F"],
-    &["variare", "variare", "", "S"],            // no flag F: no long infinitive
-    &["conciliare", "conciliare", "", "S", "F"], // loses to any other record...
-    &["conciliare", "conciliar", "", "P"],       // ...the adjective
+    &["mobiliare", "mobiliare", "", "S", "F", "I85.0"], // no paradigm, but rules::IARE_KEPT: no forms
+    &["variare", "variare", "", "S"],              // no flag F: no long infinitive
+    &["conciliare", "conciliare", "", "S", "F"],   // loses to any other record...
+    &["conciliare", "conciliar", "", "P"],         // ...the adjective
 ];
 
 // The -iere spelling of a long infinitive in -iare, a form or a hyphenation: (input, expected)
@@ -566,10 +568,17 @@ const STATS_RECORDS: &[&[&str]] = &[
     &["menție", "menție", "", "S"],
     &["alee", "alee", "", "S", "", "D"], // an ee_revert entry with no tie
     &["aleie", "aleie", "", "S"],
+    &["boierese", "boiereasă", "", "S", "", "D", "F", "I10.0"], // the forms of a model of paradigme.yaml, the first
+    &["boierese", "boiereasă", "", "P", "", "D", "F", "I11.0"], // of two inflections: two records...
+    &["boiereasa", "boiereasă", "", "S", "", "D", "F", "I13.0"],
+    &["boieresei", "boiereasă", "", "S", "", "D", "F", "I14.0"],
+    &["vistiereasă", "vistiereasă", "", "S", "", "D", "F", "I85.0"], // ...for a lemma without a paradigm: vistierese twice...
+    &["vistieresei", "vistierese", "", "S"], // ...but not vistieresei and vistiereasa, forms that dexonline gives
+    &["vistiereasa", "vistierese", "", "S"],
 ];
 // ...and the stats they give
 const STATS: &[(&str, i64)] = &[
-    ("derived", 7),
+    ("derived", 13),
     ("ea_lemmas", 1),
     ("ee", 3),
     ("ee_no_rule", 2),
@@ -583,12 +592,13 @@ const STATS: &[(&str, i64)] = &[
     ("lemma_dexonline", 6),
     ("lemma_manual", 1),
     ("lemma_partial", 1),
-    ("lemma_rules", 5),
+    ("lemma_rules", 8),
     ("long_infinitive", 1),
     ("no_candidate", 1),
     ("obsolete", 1),
-    ("read", 16),
-    ("stored", 12),
+    ("paradigm_records", 2),
+    ("read", 23),
+    ("stored", 19),
 ];
 // Obsolete forms (rules::OBSOLETE): records for the test DB
 const OBSOLETE_RECORDS: &[&[&str]] = &[
@@ -599,8 +609,8 @@ const OBSOLETE_RECORDS: &[&[&str]] = &[
     &["alineat", "alinea", "", "S", "V", "I52.0"], // also the noun alineat: not obsolete
     &["aliniat", "alinia", "-ni-a", "S", "V", "I52.0"],
     &["alineat", "alineat", "", "S"],
-    &["rachiereasă", "rachiereasă", "", "S", "", "I85.0"], // the current lemma first
-    &["rachiareasă", "rachiareasă", "", "S", "", "I85.0"],
+    &["rachiereasă", "rachiereasă", "", "S", "", "F", "I85.0"], // the current lemma first; no paradigm
+    &["rachiareasă", "rachiareasă", "", "S", "", "F", "I85.0"],
     &["alinea", "alini", "", "S", "V", "I68.0"], // two obsolete lemmas, alini (-> alina) first...
     &["alina", "alina", "", "S", "V", "I68.0"],
     &["alinea", "alinea", "", "S", "V", "I49.0"], // ...and alinea (-> alinia)
@@ -628,9 +638,23 @@ const OBSOLETE_WORDS: &[(&str, &[&str])] = &[
     ("alinit", &["alinat"]),
     ("Alinei", &[]), // unknown, with the stem aline-: alinea is listed with its forms
     ("rachiareasă", &["rachiereasă"]),
-    ("rachiareasa", &["rachiereasa"]), // unknown: by its stem
+    ("rachiareasa", &["rachiereasa"]), // generated (paradigme.yaml): paired by inflection
+    ("rachiaresei", &["rachieresei"]),
+    ("rachiarezz", &[]),               // unknown: its stem alone rewrites nothing
+    ("Subliniarea", &["Sublinierea"]), // generated: a long infinitive in -iare
     ("Apreciarea", &["Aprecierea"]),   // a long infinitive in -iare
     ("conciliare", &[]),               // also the adjective conciliar
+];
+// Lemmas that dexonline lists without a paradigm (every record I85, with F), and the forms of a
+// model of paradigme.yaml, for the test DB
+const PARADIGM_RECORDS: &[&[&str]] = &[
+    &["boiereasă", "boiereasă", "", "S", "", "D", "F", "I9.0"], // the model of -easă
+    &["boierese", "boiereasă", "", "P", "", "D", "F", "I11.0"],
+    &["boiereasa", "boiereasă", "", "S", "", "D", "F", "I13.0"],
+    &["boieresei", "boiereasă", "", "S", "", "D", "F", "I14.0"],
+    &["casiereasă", "casiereasă", "", "S", "", "D", "F", "I85.0"], // its forms: casiereasa, casieresei, ...
+    &["pălăriereasa", "pălăriereasă", "", "S", "", "D", "F", "I13.0"], // a paradigm: no form generated
+    &["subliniare", "subliniare", "", "S", "", "F", "I85.0"],      // like apreciare: subliniarea
 ];
 // Records the build skips: a form or a lemma that is not one word
 const INVALID_RECORDS: &[&[&str]] = &[&["zzoare", "zz1", "", "S"], &["zzoa1re", "zzoare", "", "S"]];
@@ -863,12 +887,19 @@ const TEXTS: &[(&str, bool, &str, &[&str], bool)] = &[
     ("alinea alineam", false, "alinea alineam", &[], true), // two obsolete lemmas: alinea's spelling first
     ("pentru Alinei", false, "pentru Alinei", &[], true), // the stem aline-, but not obsolete: no switch
     (
-        "rachiareasa rachiaresele",
+        "rachiareasa rachiaresei casieresei",
         false,
-        "rachierēsa rachieresele",
-        &["rachiareasa", "rachiaresele"],
+        "rachierēsa rachieresei casieresei",
+        &[],
         true,
-    ), // unknown forms of an obsolete stem
+    ), // generated forms of lemmas without a paradigm (paradigme.yaml): known words
+    (
+        "mobiliarea, pălărieresei, rachiarezz",
+        false,
+        "mobiliarē, pălărieresei, rachėrezz",
+        &["mobiliarea", "pălărieresei", "rachiarezz"],
+        true,
+    ), // none: an exception; a form the test DB doesn't give of a lemma with a paradigm; a stem alone
     ("mobiliare", false, "mobiliare", &[], true),    // rules::IARE_KEPT
     ("zzea", false, "zzē", &["zzea"], true),         // unknown: any digraph
     ("zzeez", true, "zzeez", &[], true),             // -ee only at the end
@@ -999,6 +1030,7 @@ fn records() -> Vec<Record> {
         EE_REVERT_RECORDS,
         LONG_INFINITIVE_RECORDS,
         OBSOLETE_RECORDS,
+        PARADIGM_RECORDS,
         INVALID_RECORDS,
     ] {
         records.extend(table.iter().map(|r| Record::new(r)));

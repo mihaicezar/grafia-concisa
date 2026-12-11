@@ -78,7 +78,7 @@ The vowels stay in Rust, since the derivation and the spelling use them too. The
    - the patterns and contexts: `tipar`, `ante`, `non_ante`, `post`, `non_post`;
    - the evidence: `exemple`, `contraexemple`, `reper_dex`;
    - the steps: `pas`, `rezultat`, `tabel`, `prefixe`, `rest_cunoscut`, `non_prefixe`, `doar`;
-   - the obsolete lemmas: `fara_forme`, and the other fields of `invechite.yaml`.
+   - the obsolete lemmas: the fields of `invechite.yaml`; from stage 7, the paradigms: `terminatie`, `model` and `exceptii` of `paradigme.yaml`.
 
    So are the fixed values: `hiat`, `diftong`, `verb`. Words are values, written with their diacritics. Why: a key is typed often and must be typed exactly; a word is data.
 3. **The files are compiled into Rust data when the core is built.** `RULES_HASH` covers what they produce, not their comments, examples or `reper_dex`. Why: the web app and the apps ship no YAML parser, and a change that can't change a spelling changes nothing in `grafia.dat`.
@@ -140,8 +140,7 @@ leme:
     tulpina: aline
   - lema: ra-chi-a-rea-să
     actuala: rachiereasă
-    tulpina: rachiare
-    fara_forme: true       # dexonline o dă fără forme (implicit: false)
+    tulpina: rachiare      # fără forme în dexonline: le primește din paradigme.yaml (stage 7)
 iare_pastrate: [fiare, mobiliare]              # leme în -iare care nu sunt infinitive lungi
 
 # ee.yaml
@@ -555,9 +554,9 @@ Four pull requests (Cezar, 2026-12-09), so that no code reads an export without 
 ### Stage 7: each fact written once
 
 - The names in -oe are written only in `nume`, and `AE_OE` is generated with them: done with stage 2, on 2026-11-13 (`plus` in `grafia_reguli::LISTS`).
-- `fara_forme` is computed from the records, if they tell it reliably; otherwise it stays.
+- `fara_forme` is computed from the records, if they tell it reliably; otherwise it stays. Done otherwise, by Cezar's decision of 2026-12-11 (`DECISIONS.md`, *Lemmas without a paradigm*): the records tell it exactly (every record of the lemma has the inflection 85, model T, and the flag F), but it only served a stem replaced letter by letter in an unknown word, without its lemma (*rachiaresei*). The lemmas that dexonline lists without a paradigm (84,711 lowercase lemmas in the export of 2026-12-08) get instead the forms of a model word with the same ending, from a new rule file, `paradigme.yaml`: -easă like *boiereasă*, -iare like *apreciare*, the two endings whose forms changed spelling (*rachiareasa*, *subliniarea* → *sublinierē*). The lemmas of `invechite.yaml: iare_pastrate` get no forms, so *mobiliare*, no long infinitive, is written there only, and a loading check refuses it in `paradigme.yaml`. `fara_forme`, its loading check and the stem replacement are gone; `explain` names the entry and the model's form of a generated form, and the data checks check the models and the examples.
 
-**Gate:** CI's diff shows no change.
+**Gate:** CI's diff shows only the forms that `paradigme.yaml` adds, and no other change.
 
 ### Stage 8: rule changes the files make easy
 

@@ -6,13 +6,11 @@
 # căutate și fără grup candidat (alineez). O formă a mai multor leme învechite, cu leme
 # actuale diferite, nu se rescrie: comutatorul îi oferă grafiile proprii, în ordinea
 # acestei liste (alineam, de la alinea și alini: alineam sau alinēm).
-#   lema:       lema învechită, despărțită în silabe
-#   actuala:    lema actuală
-#   tulpina:    tulpina cu care încep formele ei
-#   fara_forme: true dacă dexonline o dă fără forme (implicit false). Un cuvânt care
-#               lipsește din bază și începe cu tulpina ia atunci tulpina lemei actuale
-#               (rachiareasa → rachiereasa, sau rachiarēsa); la celelalte leme ar prinde
-#               doar alte cuvinte (Alinei).
+# O lemă pe care dexonline o dă fără forme le primește din paradigme.yaml (rachiareasă, ca
+# boiereasă: rachiaresei → rachieresei, sau rachiaresei).
+#   lema:    lema învechită, despărțită în silabe
+#   actuala: lema actuală
+#   tulpina: tulpina cu care încep formele ei
 leme:
   - lema: a-li-ne-a
     actuala: alinia
@@ -26,9 +24,9 @@ leme:
   - lema: ra-chi-a-rea-să
     actuala: rachiereasă
     tulpina: rachiare
-    fara_forme: true
 
-# Lemele în -iare care nu sunt infinitive lungi (fiare: s.f. pl.; mobiliare: s.n.)
+# Lemele în -iare care nu sunt infinitive lungi (fiare: s.f. pl.; mobiliare: s.n.); nu primesc
+# forme din paradigme.yaml
 iare_pastrate: [fiare, mobiliare]
 
 # Grupul iea e o grafie veche: se scrie iė, un i urmat de diftongul ia (gingiea → gingiė,
