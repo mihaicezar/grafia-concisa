@@ -1,0 +1,23 @@
+# Paradigmele lemelor pe care dexonline le dă fără forme.
+#
+# dexonline dă unele leme fără paradigmă: le-a trecut în dicționar, dar nu le-a clasificat încă
+# (modelul T), așa că le are doar cuvântul-titlu. O lemă de felul acesta primește formele
+# modelului primei intrări a cărei terminație o are: în fiecare formă a modelului, terminația
+# lui e înlocuită cu a lemei (boiereasă, boieresei → rachiareasă, rachiaresei). Formele sunt
+# apoi scrise ca formele pe care le dă dexonline, din lema lor; o formă pe care dexonline o are
+# deja, la orice lemă, nu e generată.
+#   terminatie: terminația lemelor și a modelului
+#   model:      o lemă cu paradigmă în dexonline, care se termină în terminație
+#   exceptii:   lemele cu terminația aceasta care nu se flexionează ca modelul
+#   exemple:    leme fără paradigmă cărora intrarea le dă forme
+# Lemele din invechite.yaml: iare_pastrate, care nu sunt infinitive lungi, nu primesc forme
+# (mobiliare); nu se mai scriu aici.
+
+- terminatie: easă
+  model: boiereasă
+  exemple: [rachiareasă, rachiereasă, casiereasă, vistiereasă]
+
+# infinitivele lungi în -iare, care se scriu apoi în -iere (subliniarea → sublinierē)
+- terminatie: iare
+  model: apreciare
+  exemple: [subliniare, plagiare, tăiare]

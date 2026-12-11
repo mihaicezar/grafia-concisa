@@ -3,14 +3,16 @@
 //! dexonline page, what decided each pair of vowels
 //! (a file and its line, dexonline, or a step), the row of the derivation that gives the form's
 //! pairs from the lemma's, and its spelling; then the word's spellings in the database, the
-//! default first. It reads only the export.
+//! default first. A word that dexonline doesn't give, but that `paradigme.yaml` gives a lemma
+//! without a paradigm, is explained by the records the build generates for it. It reads only the
+//! export.
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
-use grafia_concisa::build::{Fields, Record, Tables, build, reading_traced, readings, spelled_from};
+use grafia_concisa::build::{Fields, Paradigms, Record, Tables, build, reading_traced, readings, spelled_from, valid};
 use grafia_concisa::rules::{
-    Derivation, Derived, Group, Pair, Source, concise_from_reference, convert_text, groups, normalize, obsolete,
-    syllabifications, syllabify_traced,
+    Derivation, Derived, Group, PARADIGM_LINES, PARADIGMS, Pair, Source, concise_from_reference, convert_text, groups,
+    normalize, obsolete, syllabifications, syllabify_traced,
 };
 
 use crate::report::{counted, origin_name, result};
@@ -25,6 +27,14 @@ pub fn explain(
 ) -> String {
     let (tables, _) = build(records.iter().cloned(), known);
     let fields: Vec<Fields> = records.iter().map(Record::fields).collect();
+    // the records of the forms that paradigme.yaml gives the lemmas without a paradigm
+    let mut paradigms = Paradigms::default();
+    for f in fields.iter().filter(|f| valid(f)) {
+        paradigms.see(f);
+    }
+    let generated: Vec<(Fields, usize)> = (paradigms.records().into_iter())
+        .map(|(r, i)| (r.fields(), i))
+        .collect();
     let mut out = String::new();
     for word in words {
         let word = normalize(word.trim());
@@ -32,24 +42,33 @@ pub fn explain(
             continue;
         }
         let _ = writeln!(out, "{word}");
-        // its records, once per lemma, hyphenation and flags V and F; DEX-MDA-DOOM if any is
-        let mut seen: Vec<(&Fields, bool)> = Vec::new();
-        for f in fields.iter().filter(|f| f.form == word) {
-            let same = |(g, _): &(&Fields, bool)| {
+        // its records, or else those generated for it (with their entry of paradigme.yaml), if the
+        // build stored it (not a form with no candidate: gresei), once per lemma, hyphenation and
+        // flags V and F; DEX-MDA-DOOM if any is
+        let mut found: Vec<(&Fields, Option<usize>)> =
+            fields.iter().filter(|f| f.form == word).map(|f| (f, None)).collect();
+        if found.is_empty() && tables.forms.contains_key(&word) {
+            found = (generated.iter().filter(|(f, _)| f.form == word))
+                .map(|(f, i)| (f, Some(*i)))
+                .collect();
+        }
+        let mut seen: Vec<(&Fields, bool, Option<usize>)> = Vec::new();
+        for (f, paradigm) in found {
+            let same = |(g, ..): &(&Fields, bool, Option<usize>)| {
                 g.lemma == f.lemma
                     && g.hyphenation == f.hyphenation
                     && ["V", "F"].iter().all(|x| g.flags.contains(*x) == f.flags.contains(*x))
             };
             match seen.iter_mut().find(|s| same(s)) {
-                Some((_, dex)) => *dex = *dex || f.flags.contains("D"),
-                None => seen.push((f, f.flags.contains("D"))),
+                Some((_, dex, _)) => *dex = *dex || f.flags.contains("D"),
+                None => seen.push((f, f.flags.contains("D"), paradigm)),
             }
         }
         if seen.is_empty() {
             unknown(&mut out, &word, &tables, known);
         }
-        for (f, dex) in seen {
-            record(&mut out, f, dex, known, notes);
+        for (f, dex, paradigm) in seen {
+            record(&mut out, f, dex, paradigm, known, notes);
         }
         spellings(&mut out, &word, &tables);
         out += "\n";
@@ -57,8 +76,15 @@ pub fn explain(
     out
 }
 
-/// What a record says of its form.
-fn record(out: &mut String, f: &Fields, dex: bool, known: &HashSet<String>, notes: &HashMap<String, String>) {
+/// What a record says of its form; `paradigm`, the place in PARADIGMS of the entry that generated it.
+fn record(
+    out: &mut String,
+    f: &Fields,
+    dex: bool,
+    paradigm: Option<usize>,
+    known: &HashSet<String>,
+    notes: &HashMap<String, String>,
+) {
     let verb = f.flags.contains("V");
     let mut about = vec![format!("lema {}", f.lemma)];
     if verb {
@@ -73,6 +99,17 @@ fn record(out: &mut String, f: &Fields, dex: bool, known: &HashSet<String>, note
         about.join(", "),
         f.lemma
     );
+    if let Some(i) = paradigm {
+        let (ending, model, _) = PARADIGMS[i];
+        let base = &f.lemma[..f.lemma.len() - ending.len()];
+        let stem = &model[..model.len() - ending.len()];
+        let _ = writeln!(
+            out,
+            "    formă dată de `paradigme.yaml:{}`, după forma {stem}{} a modelului {model}: dexonline dă lema fără paradigmă",
+            PARADIGM_LINES[i],
+            &f.form[base.len()..]
+        );
+    }
     let hyphenation = if f.hyphenation.is_empty() {
         "—"
     } else {
@@ -288,6 +325,9 @@ mod tests {
             Record::new(&["bombeurile", "bombeu", "", "P"]),
             // a name of ee.yaml: nume, whose genitive the build adds
             Record::new(&["Andreea", "Andreea", "", "S"]),
+            // a lemma without a paradigm, which paradigme.yaml gives the forms of its model
+            Record::new(&["boieresei", "boiereasă", "", "S", "", "D", "F", "I14.0"]),
+            Record::new(&["casiereasă", "casiereasă", "", "S", "", "D", "F", "I85.0"]),
         ];
         // the notes of DEX '98/'96: apreciare's is that of its -iere form
         let notes = [("fier", "fier"), ("apreciere", "-ci-e-"), ("apreciare", "-ci-a-")];
@@ -311,6 +351,7 @@ mod tests {
                 "bombeurile".into(),
                 "".into(), // nothing
                 "Andreei".into(),
+                "casieresei".into(),
             ],
         );
         let line = |word: &str| {
@@ -458,7 +499,21 @@ andreei
   grafia implicită: andreei
   cu comutatorul -eẹ/aẹ/oẹ: andreẹi
 
+casieresei
+  lema casiereasă, DEX-MDA-DOOM: https://dexonline.ro/definitie/casiereasă
+    formă dată de `paradigme.yaml:{paradigm}`, după forma boieresei a modelului boiereasă: dexonline dă lema fără paradigmă
+    silabisirea din dexonline: —
+    pronunția din DEX '98/'96: —
+    silabisirea lemei: casi-ereasă (regulile)
+      ie: hiat, de `{pasi.yaml:ie după altă consoană}` „ie după altă consoană”
+      ea: diftong, de `{pasi.yaml:restul}` „restul”
+    forma casieresei, din lemă:
+      ie: hiat, în prefixul comun cu lema: ca perechea ie a lemei, de `{pasi.yaml:ie după altă consoană}` „ie după altă consoană”
+    grafia: casieresei
+  grafia implicită: casieresei
+
 "
+        .replace("{paradigm}", &PARADIGM_LINES[0].to_string())
         .replace("{miază}", &line("miază"))
         .replace("{piei}", &line("piei"))
         .replace("{alinea}", &OBSOLETE_LINES[0].to_string());

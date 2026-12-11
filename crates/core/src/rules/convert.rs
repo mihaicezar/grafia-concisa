@@ -57,10 +57,7 @@ pub struct Resolution {
 /// Words missing from the database are converted by rules alone (concise_by_rules;
 /// a word of SYLLABIFICATIONS by its first reading, neant), and are unknown unless
 /// they have no digraph or -ee ending (zziăr: nothing to change).
-/// Their lemma candidates are looked up with known_lemmas. One with an obsolete stem
-/// (OBSOLETE) is converted with the current stem, and its own spelling, from the
-/// obsolete lemma's syllabification, is the alternative (rachiareasa: rachierēsa or
-/// rachiarēsa).
+/// Their lemma candidates are looked up with known_lemmas.
 pub fn resolve(keys: &BTreeSet<String>, dict: &dyn Dictionary, ee: bool) -> HashMap<String, Resolution> {
     let rows: HashMap<&String, Row> = keys.iter().filter_map(|k| Some((k, dict.form(k)?))).collect();
     let candidates: BTreeSet<String> = keys
@@ -85,24 +82,10 @@ pub fn resolve(keys: &BTreeSet<String>, dict: &dyn Dictionary, ee: bool) -> Hash
             }
             None => {
                 let changeable = found(&DIGRAPH, k) || ee && ee_final(k);
-                match obsolete_stem(k) {
-                    Some((current, reference)) => {
-                        let mut spellings = vec![concise_by_rules(&current, ee, &known).swap_remove(0)];
-                        let old = concise_from_reference(k, reference, false);
-                        if old != spellings[0] {
-                            spellings.push(old);
-                        }
-                        Resolution {
-                            spellings,
-                            unknown: changeable,
-                            current: vec![current],
-                        }
-                    }
-                    None => Resolution {
-                        spellings: concise_by_rules(k, ee, &known),
-                        unknown: changeable,
-                        current: Vec::new(),
-                    },
+                Resolution {
+                    spellings: concise_by_rules(k, ee, &known),
+                    unknown: changeable,
+                    current: Vec::new(),
                 }
             }
         };

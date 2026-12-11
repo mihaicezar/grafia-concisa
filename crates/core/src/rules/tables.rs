@@ -9,7 +9,7 @@ use super::*;
 
 // The names and the lines of the rules in their files, for the trace (see `codegen.rs`):
 // SYLLABIFICATION_LINES, the line of each word of SYLLABIFICATIONS; OBSOLETE_LINES, the line of
-// each lemma of OBSOLETE; TABLES, every table;
+// each lemma of OBSOLETE; PARADIGM_LINES, the line of each entry of PARADIGMS; TABLES, every table;
 // ENTRY_LINES, the line of each entry of each of them; STEP_NAMES and STEP_LINES, the name and
 // the line of each step of STEPS. They change nothing in a spelling, so RULES_HASH doesn't hash
 // them.

@@ -18,21 +18,7 @@ pub fn obsolete(lemma: &str) -> Option<(usize, &'static str, &'static str)> {
 
 /// True if `word` starts with the stem of an obsolete lemma in OBSOLETE (alineez).
 pub fn has_obsolete_stem(word: &str) -> bool {
-    OBSOLETE.iter().any(|(_, _, stem, _)| word.starts_with(stem))
-}
-
-/// A `word` missing from the database with the stem of an obsolete lemma that dexonline
-/// lists without its forms: the word with the current lemma's stem instead, and the
-/// obsolete lemma, syllabified (rachiareasa -> rachiereasa, ra-chi-a-rea-să; not Alinei).
-pub fn obsolete_stem(word: &str) -> Option<(String, &'static str)> {
-    OBSOLETE
-        .iter()
-        .find(|&&(_, _, stem, missing)| missing && word.starts_with(stem))
-        .map(|&(old, new, stem, _)| {
-            let n = stem.chars().count();
-            let current: String = new.chars().take(n).chain(word.chars().skip(n)).collect();
-            (current, old)
-        })
+    OBSOLETE.iter().any(|(_, _, stem)| word.starts_with(stem))
 }
 
 /// True if `lemma`, a feminine noun or unclassified in dexonline, is a long

@@ -23,9 +23,9 @@ exclude_re = [
     # -ee/-eie/-euri, so only the order of e, i, u matters (the test zzbeleẹ: e before u); the
     # report of grafia-pipeline also sorts its lemmas with it, which its own tests check
     # build: the map of current forms would also hold the forms of other lemmas, never looked up
-    'build\.rs:350:64: replace == with != in build',
-    'build\.rs:216:33: replace == with != in ro_order',
-    'build\.rs:217:47: replace \+ with \* in ro_order',
+    'build\.rs:493:64: replace == with != in build',
+    'build\.rs:326:33: replace == with != in ro_order',
+    'build\.rs:327:47: replace \+ with \* in ro_order',
     # code_hash: bytes[i * 1] is the / itself, which is no newline: the comment still ends at the
     # newline, and line_start stays true
     'lib\.rs:40:50: replace \+ with \* in code_hash',
@@ -40,4 +40,13 @@ exclude_re = [
     # report: the candidates are tried only for DEX-MDA-DOOM lemmas, which backing requires anyway;
     # the filter only spares its work
     'report\.rs:258:49: replace && with \|\| in report',
+    # Paradigms::see: it keeps only the lemmas with an ending of PARADIGMS and its models; keeping
+    # every lemma (any m != lemma, with two entries; or no early return) only costs memory, since
+    # only those are ever looked up
+    'build\.rs:207:57: replace == with != in Paradigms::see',
+    'build\.rs:208:12: delete ! in Paradigms::see',
+    # has_candidate: looking up a word with no candidate digraph, iăr or -ee ending finds it
+    # missing, or with its own spelling (every form stored with another one has a candidate or an
+    # obsolete stem), so no output changes
+    'replace has_obsolete_stem -> bool with true',
 ]
