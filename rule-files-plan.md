@@ -147,7 +147,7 @@ iare_pastrate: [fiare, mobiliare]              # leme în -iare care nu sunt inf
 # ee.yaml
 nume: [andreea, medeea, leea, zoe, cloe]       # nume feminine de persoane
 ae_oe: [nae, nicolae, noe, aloe]               # și numele în -oe din nume (zoe, cloe)
-eea_neschimbate: [aceea, oareceea]
+eea_neschimbate: [aceea, ceea, oareceea]
 fara_masculin: [coree]
 ```
 

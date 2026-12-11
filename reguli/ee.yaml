@@ -38,9 +38,10 @@ ae_oe: [
   aloe, benzoe, canoe, diploe, meloe, hoboe, eroe, geroe, oboe, evoe,
 ]
 
-# Cuvintele-titlu în -eea iau -eė cu comutatorul (Niceė, Andreė), afară de pronumele aceea și de
-# compusul lui, oareceea, care păstrează -eē (aceē).
-eea_neschimbate: [aceea, oareceea]
+# Cuvintele-titlu în -eea iau -eė cu comutatorul (Niceė, Andreė), ca și un cuvânt necunoscut în -eea.
+# Cuvintele de aici păstrează mereu -eē, oricare le-ar fi lema, cunoscute sau nu: pronumele aceea,
+# ceea (forme ale lui acela, cela) și oareceea (aceē, ceē, ōreceē).
+eea_neschimbate: [aceea, ceea, oareceea]
 
 # Femininele în -ee al căror sosie în -eu e alt cuvânt, nu masculinul lor: coree (boala; coreu e
 # piciorul metric). Urmează femeie: coreei → coreii.

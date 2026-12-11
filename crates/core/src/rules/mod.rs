@@ -14,7 +14,7 @@
 //!                                      bombeurilor -> bombeẹlor (not pneuri)
 //!   - final -ee, plural of -ee lemma:  logoree -> logorei
 //!   - final -eea, -ee or -eu lemma:    ideea   -> ideė     (femeia), spontaneea -> spontaneė
-//!   - final -eea, -eea headword:       Niceea  -> Niceė    (not aceea, oareceea)
+//!   - final -eea, -eea headword:       Niceea  -> Niceė    (not EEA_UNCHANGED: aceea, ceea, oareceea)
 //!   - final -eei, same lemmas as -eea: ideei   -> ideii    (femeii), Galileei -> Galileii
 //!   - final -eele, -ee lemma:          orhideele  -> orhideile  (femeile)
 //!   - final -eelor, -ee lemma:         orhideelor -> orhideilor (femeilor)
