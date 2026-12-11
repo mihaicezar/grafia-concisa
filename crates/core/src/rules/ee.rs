@@ -82,8 +82,8 @@ pub fn lemma_candidates(word: &str) -> Vec<String> {
 ///     (Zzeẹi, Zzeii); the masculine of an -ee lemma is not looked for;
 ///   - -euri/-eurile/-eurilor: -eẹ/-eẹle/-eẹlor if its -eu lemma is in `known`
 ///     (bombeuri <- bombeu), otherwise unchanged;
-///   - -eele/-eelor: the plural of its -eea lemma if that is in `known` and not
-///     EEA_UNCHANGED (Galileilor <- Galileea, not by the false masculine galileu); else
+///   - -eele/-eelor: the plural of its -eea lemma if that is in `known` (Galileilor <-
+///     Galileea, not by the false masculine galileu); else
 ///     of coree (EE_NOT_MASCULINE: coreile, not by coreu); else of its -eu lemma if
 ///     that is in `known` (bombeẹle <- bombeu); otherwise of an -ee lemma (bombeile,
 ///     the default) or of an -eu lemma (bombeẹle).
@@ -119,7 +119,7 @@ pub fn concise_by_rules(word: &str, ee: bool, known: &HashMap<String, String>) -
     if ee && let Some(eu) = eu_lemma(word) {
         let stem = &eu[..eu.len() - 2];
         let (eea, ee_lemma) = (format!("{stem}eea"), format!("{stem}ee"));
-        let lemmas = if known.contains_key(&eea) && !EEA_UNCHANGED.contains(&eea.as_str()) {
+        let lemmas = if known.contains_key(&eea) {
             // the plural of a known -eea lemma, not of a false masculine (Iudeelor <- Iudeea, not iudeu)
             vec![eea]
         } else if EE_NOT_MASCULINE.contains(&ee_lemma.as_str()) {
@@ -145,8 +145,12 @@ pub fn concise_by_rules(word: &str, ee: bool, known: &HashMap<String, String>) -
 /// All arguments normalized; `form` is the standard spelling of `concise`. `masculine`: the
 /// lemma, in -ee, has a masculine in -eu (zee <- zeu). A kept lemma (in -eu, in -ee with a
 /// masculine, or a name in NAMES) keeps the e of its genitive and plural: zeẹi, zeẹle, zeẹ
-/// (not zeii, zeile, zei, like femeii, femeile, femei).
+/// (not zeii, zeile, zei, like femeii, femeile, femei). A form of EEA_UNCHANGED keeps -eē,
+/// whatever its lemma (aceē).
 pub fn concise_ee(form: &str, concise: &str, lemma: &str, plural: bool, masculine: bool) -> Option<String> {
+    if EEA_UNCHANGED.contains(&form) {
+        return None; // aceea, ceea, oareceea: -eē, of any lemma
+    }
     let c = chars(concise);
     for (end, new) in [("euri", "eẹ"), ("eurile", "eẹle"), ("eurilor", "eẹlor")] {
         if form.ends_with(end) {
@@ -165,8 +169,7 @@ pub fn concise_ee(form: &str, concise: &str, lemma: &str, plural: bool, masculin
     }
     let kept = lemma.ends_with("eu") || lemma.ends_with("ee") && masculine || NAMES.contains(&lemma);
     if form.ends_with("eea") || form.ends_with("eei") {
-        let lemma_ok =
-            lemma.ends_with("ee") || lemma.ends_with("eu") || lemma.ends_with("eea") && !EEA_UNCHANGED.contains(&lemma);
+        let lemma_ok = lemma.ends_with("ee") || lemma.ends_with("eu") || lemma.ends_with("eea");
         if !lemma_ok {
             return None;
         }
@@ -198,7 +201,7 @@ pub fn concise_ee(form: &str, concise: &str, lemma: &str, plural: bool, masculin
         return None;
     }
     // an -ee lemma, or an -eea one that is not a name (Galileelor -> Galileilor)
-    if !lemma.ends_with("ee") && !(lemma.ends_with("eea") && !EEA_UNCHANGED.contains(&lemma)) {
+    if !lemma.ends_with("ee") && !lemma.ends_with("eea") {
         return None;
     }
     if form.ends_with("eele") {

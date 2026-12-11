@@ -40,7 +40,7 @@ const WORDS: &[(&str, &str)] = &[
     ("vi-e", "vie"),
     ("co-a-li-ți-e", "coaliție"),
     // hiatus + diphthong in one word
-    ("a-ce-ea", "aceē"),
+    ("a-gre-ea-ză", "agreēză"),
     // triphthongs: left to right, no overlap
     ("leoar-că", "leōrcă"),
     ("a-ri-pioa-ră", "aripiōră"),
@@ -125,8 +125,9 @@ const EE_WORDS: &[(&str, &str, &str, &str)] = &[
     ("orhideea", "or-hi-de-e", "S", "orhideė"),
     ("niceea", "ni-ce-ea", "S", "niceė"), // headword in -eea
     ("andreea", "an-dre-ea", "S", "andreė"),
-    ("aceea", "a-ce-ea", "S", "aceē"),                // ...except the pronoun
-    ("oareceea", "oa-re-ce-ea", "S", "ōreceē"),       // ...and its kin
+    ("aceea", "a-ce-la", "S", "aceē"), // ...not the words of EEA_UNCHANGED, of any lemma
+    ("ceea", "ce-la", "S", "ceē"),
+    ("oareceea", "oa-re-ce-ea", "S", "ōreceē"),       // ...a headword too
     ("spontaneea", "spon-ta-neu", "S", "spontaneė"),  // -eu adjective
     ("galileei", "ga-li-le-ea", "S", "galileii"),     // -eei: same lemmas as -eea
     ("spontaneei", "spon-ta-neu", "S", "spontaneẹi"), // a feminine with a masculine keeps its e
@@ -294,7 +295,6 @@ const UNKNOWN_EE: &[(&str, &[&str])] = &[
     ("Galileele", &["Galileile"]),
     ("coreelor", &["coreilor"]),          // coree: EE_NOT_MASCULINE, not by coreu
     ("aleei", &["aleii"]),                // no aleea, but alee is known
-    ("aceei", &["aceei"]),                // aceea is known, but keeps -eea
     ("plebeei", &["plebeẹi", "plebeii"]), // plebeea is a form, not a lemma
     ("Zzeei", &["Zzeẹi", "Zzeii"]),       // no known lemma: -eẹi (default) or -eii
     ("Cloei", &["Cloẹi"]),                // rules::AE_OE, and a name
@@ -386,7 +386,7 @@ const EE_RECORDS: &[&[&str]] = &[
     &["Iudeea", "Iudeea", "", "S"], // a place: its plural is not iudeu's (false masculine)
     &["iudeu", "iudeu", "iu-deu", "S", "M"],
 ];
-// The words of rules::AE_OE and the genitives of rules::NAMES, with the -ee switch: one line per
+// The words of rules::AE_OE and rules::EEA_UNCHANGED and the genitives of rules::NAMES, with the -ee switch: one line per
 // entry, since mutation testing cannot see list entries. (word, expected)
 const LISTED: &[(&str, &str)] = &[
     ("nae", "naẹ"),
@@ -544,6 +544,9 @@ const LISTED: &[(&str, &str)] = &[
     ("beroei", "beroẹi"),
     ("ociroei", "ociroẹi"),
     ("teonoei", "teonoẹi"),
+    ("aceea", "aceē"), // rules::EEA_UNCHANGED, unknown too
+    ("ceea", "ceē"),
+    ("oareceea", "ōreceē"),
 ];
 // The build's stats: records (one or more per stat)...
 const STATS_RECORDS: &[&[&str]] = &[
@@ -557,7 +560,7 @@ const STATS_RECORDS: &[&[&str]] = &[
     &["fiasca", "fiesc", "fi-esc", "S"],                     // an -iesc lemma
     &["apreciarea", "apreciare", "a-pre-ci-a-re", "S", "F"], // a long infinitive
     &["ideea", "idee", "i-de-e", "S"],                       // an -ee spelling
-    &["aceea", "aceea", "a-ce-ea", "S"],                     // an -ea lemma
+    &["oareceea", "oareceea", "oa-re-ce-ea", "S"],           // an -ea lemma
     &["familia", "familie", "-li-e", "S"],                   // partial
     &["menție", "menține", "", "S", "V"],                    // derived, then replaced by a headword
     &["menție", "menție", "", "S"],
@@ -653,15 +656,15 @@ const EE_RULE: &[EeRule] = &[
     ("orhideele", "orhideele", "orhidee", true, false, Some("orhideile")),
     ("orhideelor", "orhideelor", "orhidee", true, false, Some("orhideilor")),
     ("xee", "xee", "xa", true, false, None),        // plural of another lemma
-    ("aceea", "aceē", "acela", false, false, None), // -eea of another lemma
-    ("aceea", "aceē", "aceea", false, false, None), // the pronoun as a headword
-    ("aceei", "aceei", "aceea", false, false, None),
+    ("aceea", "aceē", "acela", false, false, None), // EEA_UNCHANGED: -eē, of any lemma
+    ("aceea", "aceē", "aceea", false, false, None), // ...unknown too (its own lemma)
+    ("ceea", "ceē", "ceea", false, false, None),
+    ("oareceea", "ōreceē", "oareceea", false, false, None), // ...a headword
     ("niceea", "niceē", "niceea", false, false, Some("niceė")),
     ("spontaneea", "spontaneē", "spontaneu", false, false, Some("spontaneė")),
     ("galileei", "galileei", "galileea", false, false, Some("galileii")),
     ("galileelor", "galileelor", "galileea", true, false, Some("galileilor")), // an -eea lemma, not a name
     ("galileele", "galileele", "galileea", true, false, Some("galileile")),
-    ("aceele", "aceele", "aceea", true, false, None), // ...not EEA_UNCHANGED
     (
         "spontaneei",
         "spontaneei",

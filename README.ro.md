@@ -99,7 +99,7 @@ O lemă e *păstrată* când se termină în -eu, când se termină în -ee și 
 | plural în -ee | orice altă lemă în -ee | *logoree* → *logorei* (ca *femeie* / *femei*), *propilee* → *propilei* |
 | plural în -ee | orice altă lemă | neschimbat |
 | -eea final | lema se termină în -ee sau -eu | *ideea* → *ideė*, *orhideea* → *orhideė* (ca *femeia*), *zeea* → *zeė*, *spontaneea* → *spontaneė* (← *spontaneu*); grafia de bază este *ideē* (*i-de-ea*) |
-| -eea final | lema e un cuvânt-titlu în -eea, care nu e în `ee.yaml: eea_neschimbate` | *Niceea* → *Niceė*, *Andreea* → *Andreė*, *Galileea* → *Galileė*; la fel un cuvânt necunoscut. Pronumele *aceea*, *ceea*, *oareceea* sunt lăsate regulilor de bază (*aceē*) |
+| -eea final | lema e un cuvânt-titlu în -eea; cuvântul nu e în `ee.yaml: eea_neschimbate` | *Niceea* → *Niceė*, *Andreea* → *Andreė*, *Galileea* → *Galileė*; la fel un cuvânt necunoscut. Cuvintele din `ee.yaml: eea_neschimbate`, pronumele *aceea*, *ceea*, *oareceea*, sunt lăsate regulilor de bază, oricare le-ar fi lema, cunoscute sau nu (*aceē*, *ceē*, *ōreceē*) |
 | -eei final | lema ca la -eea, păstrată | *zeei* → *zeẹi*, *ateei* → *ateẹi*, *spontaneei* → *spontaneẹi*, *Andreei* → *Andreẹi*, *Medeei* → *Medeẹi* |
 | -eei final | lema ca la -eea, nepăstrată | *ideei* → *ideii*, *orhideei* → *orhideii* (ca *femeii*), *Galileei* → *Galileii* |
 | -eele final | orice altă lemă în -ee, sau în -eea care nu e nume | *orhideele* → *orhideile* (ca *femeile*), *Galileele* → *Galileile* (un cuvânt necunoscut) |
@@ -176,12 +176,12 @@ Genitivul și pluralul articulat al unui nume din `ee.yaml: nume` pe care îl d�
 
 Un cuvânt al unei leme din `ee.yaml: ae_oe`, chiar lema sau lema în -oe plus -a, -i, -le sau -lor, urmează regula -eẹ/aẹ/oẹ ca o formă a ei: *Zoei* → *Zoẹi*, *Cloei* → *Cloẹi*. Orice alt cuvânt în -ae/-oe rămâne neschimbat și nu e căutat (*vitae*). Un cuvânt în -oae se scrie -ōẹ (*zzoae* → *zzōẹ*).
 
-Orice alt cuvânt în -eei e citit întâi ca genitivul unui cuvânt cunoscut: -eei final se înlocuiește cu -eea, apoi cu -ee, iar primul cunoscut e lema lui: cel în -eea trebuie să fie lemă (`ea_lemmas`), cel în -ee orice formă (`forms`). Regula -eei dă atunci o singură grafie: *Niceei* → *Niceii* (← *Niceea*), *aleei* → *aleii* (← *alee*), *aceei* neschimbat (← *aceea*, vezi `ee.yaml: eea_neschimbate`). *ideea* e doar o formă a lui *idee*, deci nu e lemă în -eea; *ideei* → *ideii* vine din *idee*. Masculinul unei leme în -ee nu e căutat: toate formele lemelor masculine sau adjectivale sunt în bază. Dacă niciunul nu e cunoscut, cuvântul primește două grafii, cu -eẹi (implicit, ca la o lemă păstrată) sau cu -eii, afișate pe comutatorul de omografe: *Zzeẹi* sau *Zzeii*.
+Orice alt cuvânt în -eei e citit întâi ca genitivul unui cuvânt cunoscut: -eei final se înlocuiește cu -eea, apoi cu -ee, iar primul cunoscut e lema lui: cel în -eea trebuie să fie lemă (`ea_lemmas`), cel în -ee orice formă (`forms`). Regula -eei dă atunci o singură grafie: *Niceei* → *Niceii* (← *Niceea*), *aleei* → *aleii* (← *alee*). *ideea* e doar o formă a lui *idee*, deci nu e lemă în -eea; *ideei* → *ideii* vine din *idee*. Masculinul unei leme în -ee nu e căutat: toate formele lemelor masculine sau adjectivale sunt în bază. Dacă niciunul nu e cunoscut, cuvântul primește două grafii, cu -eẹi (implicit, ca la o lemă păstrată) sau cu -eii, afișate pe comutatorul de omografe: *Zzeẹi* sau *Zzeii*.
 
 Un cuvânt în -euri/-eurile/-eurilor devine -eẹ/-eẹle/-eẹlor când cuvântul fără -ri/-rile/-rilor e o lemă în -eu (`eu_lemmas`) de mai mult de 4 litere, ca la o formă cunoscută. Altfel rămâne neschimbat.
 
 Un cuvânt în -eele/-eelor:
-- -le/-lor final se înlocuiește cu -a. Dacă rezultă o lemă în -eea din baza de date (`ea_lemmas`), care nu e în `ee.yaml: eea_neschimbate`, cuvântul e pluralul ei, cu o singură grafie, ca *femeile*: *Iudeelor* → *Iudeilor*, *Galileele* → *Galileile* (nu prin falsele masculine *iudeu*, *Galileu*). Un plural al lui *coree* (`ee.yaml: fara_masculin`) se citește la fel: *coreelor* → *coreilor* (nu prin *coreu*).
+- -le/-lor final se înlocuiește cu -a. Dacă rezultă o lemă în -eea din baza de date (`ea_lemmas`), cuvântul e pluralul ei, cu o singură grafie, ca *femeile*: *Iudeelor* → *Iudeilor*, *Galileele* → *Galileile* (nu prin falsele masculine *iudeu*, *Galileu*). Un plural al lui *coree* (`ee.yaml: fara_masculin`) se citește la fel: *coreelor* → *coreilor* (nu prin *coreu*).
 - Altfel, -ele/-elor final se înlocuiește cu -u. Dacă rezultă o lemă în -eu din baza de date (`eu_lemmas`), cuvântul e pluralul ei și are o singură grafie: *bombeele* → *bombeẹle* (← *bombeu*, al cărui plural în dexonline este *bombeuri*).
 - Altfel primește două grafii, ca plural al unei leme în -ee fără masculin (*coloboleile*, *coloboleilor*, implicit) sau al unei leme păstrate, în -eu sau în -ee cu masculin (*coloboleẹle*, *coloboleẹlor*). Ele apar pe comutatorul de omografe, cu o notă de subsol care folosește rădăcina cuvântului: „Dacă singularul e *colobolee* și nu are masculinul *coloboleu*, alege forma *coloboleile/lor*. Dacă e *coloboleu*, sau *colobolee* cu masculinul *coloboleu*, alege *coloboleẹle/lor*.”
 
@@ -214,7 +214,7 @@ Listele făcute de mână ale regulilor, pașii regulilor de rezervă și tabele
 | | `iea_pastrate` | lemele al căror *iea* nu e grafia veche, păstrat așa cum e scris (vezi *Regula*) | conține iea |
 | `ee.yaml` | `nume` | numele feminine de persoane (vezi *Regula opțională -eẹ/aẹ/oẹ*) | se termină în -eea, -ee sau -oe |
 | | `ae_oe` | cuvintele în -ae/-oe ale regulii -eẹ/aẹ/oẹ; numele în -oe din `nume` contează ca fiind ale ei și nu sunt scrise în ea | se termină în -ae sau -oe; nu e un nume în -oe din `nume` |
-| | `eea_neschimbate` | cuvintele-titlu în -eea care păstrează -eē | se termină în -eea |
+| | `eea_neschimbate` | cuvintele în -eea care păstrează mereu -eē, oricare le-ar fi lema, cunoscute sau nu | se termină în -eea |
 | | `fara_masculin` | femininele în -ee a căror sosie în -eu nu e masculinul lor | se termină în -ee |
 | `neconvertite.yaml` | `nume_latine` | numele latine lăsate cum sunt (vezi *Text neconvertit*) | se termină într-o vocală + -ian |
 | `a-i.yaml` | `radacini_cu_a` | rădăcinile ale căror cuvinte își păstrează â (vezi *Regula opțională â → î*) | are â |

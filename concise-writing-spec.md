@@ -97,7 +97,7 @@ A lemma is *kept* when it ends in -eu, when it ends in -ee and has a masculine, 
 | plural in -ee | any other lemma in -ee | *logoree* → *logorei* (like *femeie* / *femei*), *propilee* → *propilei* |
 | plural in -ee | any other lemma | unchanged |
 | final -eea | lemma ends in -ee or -eu | *ideea* → *ideė*, *orhideea* → *orhideė* (like *femeia*), *zeea* → *zeė*, *spontaneea* → *spontaneė* (← *spontaneu*); the base spelling is *ideē* (*i-de-ea*) |
-| final -eea | lemma ends in -eea (headword), not `ee.yaml: eea_neschimbate` | *Niceea* → *Niceė*, *Andreea* → *Andreė*, *Galileea* → *Galileė*; also an unknown word. The pronouns *aceea*, *ceea*, *oareceea* are left to the base rules (*aceē*) |
+| final -eea | lemma ends in -eea (headword); the word is not in `ee.yaml: eea_neschimbate` | *Niceea* → *Niceė*, *Andreea* → *Andreė*, *Galileea* → *Galileė*; also an unknown word. The words of `ee.yaml: eea_neschimbate`, the pronouns *aceea*, *ceea*, *oareceea*, are left to the base rules, whatever their lemma, known or not (*aceē*, *ceē*, *ōreceē*) |
 | final -eei | lemma as for -eea, kept | *zeei* → *zeẹi*, *ateei* → *ateẹi*, *spontaneei* → *spontaneẹi*, *Andreei* → *Andreẹi*, *Medeei* → *Medeẹi* |
 | final -eei | lemma as for -eea, not kept | *ideei* → *ideii*, *orhideei* → *orhideii* (like *femeii*), *Galileei* → *Galileii* |
 | final -eele | any other lemma in -ee, or in -eea and no name | *orhideele* → *orhideile* (like *femeile*), *Galileele* → *Galileile* (an unknown word) |
@@ -174,12 +174,12 @@ The genitive and articulated plural of a name in `ee.yaml: nume` that dexonline 
 
 A word of a lemma in `ee.yaml: ae_oe`, itself or the lemma in -oe plus -a, -i, -le or -lor, follows the -eẹ/aẹ/oẹ rule as a form of it: *Zoei* → *Zoẹi*, *Cloei* → *Cloẹi*. Any other word in -ae/-oe is left as it is, and is not looked up (*vitae*). A word in -oae is written -ōẹ (*zzoae* → *zzōẹ*).
 
-Any other word in -eei is first read as the genitive of a known word: final -eei is replaced by -eea, then by -ee, and the first that is known is its lemma: -eea must be a lemma (`ea_lemmas`), -ee any form (`forms`). The -eei rule then gives one spelling: *Niceei* → *Niceii* (← *Niceea*), *aleei* → *aleii* (← *alee*), *aceei* unchanged (← *aceea*, see `ee.yaml: eea_neschimbate`). *ideea* is only a form of *idee*, so it is no lemma in -eea; *ideei* → *ideii* comes from *idee*. The masculine of an -ee lemma is not looked for: every form of a masculine or adjective lemma is in the database. If neither is known, the word gets two spellings, -eẹi (the default, as for a kept lemma) or -eii, shown as a homograph switch: *Zzeẹi* or *Zzeii*.
+Any other word in -eei is first read as the genitive of a known word: final -eei is replaced by -eea, then by -ee, and the first that is known is its lemma: -eea must be a lemma (`ea_lemmas`), -ee any form (`forms`). The -eei rule then gives one spelling: *Niceei* → *Niceii* (← *Niceea*), *aleei* → *aleii* (← *alee*). *ideea* is only a form of *idee*, so it is no lemma in -eea; *ideei* → *ideii* comes from *idee*. The masculine of an -ee lemma is not looked for: every form of a masculine or adjective lemma is in the database. If neither is known, the word gets two spellings, -eẹi (the default, as for a kept lemma) or -eii, shown as a homograph switch: *Zzeẹi* or *Zzeii*.
 
 A word in -euri/-eurile/-eurilor becomes -eẹ/-eẹle/-eẹlor when the word minus -ri/-rile/-rilor is a lemma in -eu (`eu_lemmas`) of more than 4 letters, as for a known form. Otherwise it is unchanged.
 
 A word in -eele/-eelor:
-- Final -le/-lor is replaced by -a. If that gives a lemma in -eea from the database (`ea_lemmas`), not in `ee.yaml: eea_neschimbate`, the word is its plural, with one spelling, like *femeile*: *Iudeelor* → *Iudeilor*, *Galileele* → *Galileile* (not by the false masculines *iudeu*, *Galileu*). A plural of *coree* (`ee.yaml: fara_masculin`) is read likewise: *coreelor* → *coreilor* (not by *coreu*).
+- Final -le/-lor is replaced by -a. If that gives a lemma in -eea from the database (`ea_lemmas`), the word is its plural, with one spelling, like *femeile*: *Iudeelor* → *Iudeilor*, *Galileele* → *Galileile* (not by the false masculines *iudeu*, *Galileu*). A plural of *coree* (`ee.yaml: fara_masculin`) is read likewise: *coreelor* → *coreilor* (not by *coreu*).
 - Otherwise, final -ele/-elor is replaced by -u. If that gives a lemma in -eu from the database (`eu_lemmas`), the word is its plural, with one spelling: *bombeele* → *bombeẹle* (← *bombeu*, whose dexonline plural is *bombeuri*).
 - Otherwise it gets two spellings, as the plural of an -ee lemma with no masculine (*coloboleile*, *coloboleilor*, the default) or of a kept lemma, in -eu or in -ee with a masculine (*coloboleẹle*, *coloboleẹlor*). They are shown as a homograph switch, with a footnote using the word's stem: „Dacă singularul e *colobolee* și nu are masculinul *coloboleu*, alege forma *coloboleile/lor*. Dacă e *coloboleu*, sau *colobolee* cu masculinul *coloboleu*, alege *coloboleẹle/lor*.”
 
@@ -212,7 +212,7 @@ The hand lists of the rules, the steps of the fallback rules and their exception
 | | `iea_pastrate` | the lemmas whose *iea* is not the old spelling, kept as written (see *Rule*) | holds iea |
 | `ee.yaml` | `nume` | the feminine names of persons (see *Optional rule: -eẹ/aẹ/oẹ*) | ends in -eea, -ee or -oe |
 | | `ae_oe` | the words in -ae/-oe of the -eẹ/aẹ/oẹ rule; the names in -oe of `nume` count as its words, and are not written in it | ends in -ae or -oe; is no name in -oe of `nume` |
-| | `eea_neschimbate` | the headwords in -eea that keep -eē | ends in -eea |
+| | `eea_neschimbate` | the words in -eea that always keep -eē, whatever their lemma, known or not | ends in -eea |
 | | `fara_masculin` | the feminines in -ee whose -eu look-alike is no masculine | ends in -ee |
 | `neconvertite.yaml` | `nume_latine` | the Latin names left as they are (see *Text not converted*) | ends in a vowel + -ian |
 | `a-i.yaml` | `radacini_cu_a` | the roots whose words keep â (see *Optional rule: â → î*) | holds â |
