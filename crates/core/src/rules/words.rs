@@ -161,9 +161,10 @@ pub fn split_literals(text: &str) -> Vec<Piece<'_>> {
     pieces
 }
 
-/// True if `word` is a Latin name, left as it is: one of NO_CONVERT, or a name in -us (a
-/// capitalized word: Troianus, Gordianus).
+/// True if `word` is a Latin name, left as it is: a word that starts with a name of NO_CONVERT
+/// (Traian, Traianului, Traiană), or a name in -us (a capitalized word: Troianus, Gordianus).
 pub fn no_convert(word: &str) -> bool {
     let w = normalize(word);
-    NO_CONVERT.contains(&w.as_str()) || (w.ends_with("us") && word.chars().next().is_some_and(char::is_uppercase))
+    NO_CONVERT.iter().any(|name| w.starts_with(name))
+        || (w.ends_with("us") && word.chars().next().is_some_and(char::is_uppercase))
 }

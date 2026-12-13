@@ -175,7 +175,7 @@ Textul e normalizat NFC. La căutare, ş/ţ cu sedilă sunt tratate ca ș/ț cu 
 
 Textul dintre `[` și `]` rămâne neschimbat, octet cu octet: fără conversie, fără â → î, fără normalizare. Parantezele dispar. Merge în ambele direcții: *Soare [fier ceai â] fier* → *Sōre fier ceai â fẹr*; *[fẹr] fẹr* → *fẹr fier*. Prima `]` încheie porțiunea, deci porțiunile nu se includ una în alta (*[a [fier] ceai]* → *a [fier cēi]*), iar o `[` sau `]` fără pereche rămâne în text ca un caracter obișnuit. O porțiune goală (`[]`) dispare. În `convert` și `revert` din nucleu, o porțiune e un segment aparte, cu `literal: true` și `t` conținutul ei; restul se convertește ca de obicei, iar comutatorul â → î sare peste porțiuni.
 
-Numele de origine latină nu se convertesc. Un cuvânt e nume latin când e în `neconvertite.yaml: nume_latine` (nume terminate într-o vocală + -ian, numai formele exacte: *Traian*) sau când are majusculă și se termină în -us (*Troianus*, *Gordianus*, *Helianthus*). Nu e căutat deloc, deci nu e marcat ca necunoscut, și își păstrează majusculele: *Traian*, *TRAIAN*. Lista cuprinde deocamdată numai formele exacte: celelalte forme ale lui (*Traiana*, *Traiană* → *Traėnă*) și alte nume terminate într-o vocală + -ian (*Troian* → *Troėn*, *Stoian*, *Boian*) se convertesc, iar un text le păstrează cu o porțiune `[ ]` (*[Traiana]*). Formele pot fi adăugate pe listă mai târziu.
+Numele de origine latină nu se convertesc. Un cuvânt e nume latin când începe cu un nume din `neconvertite.yaml: nume_latine` (nume terminate într-o vocală + -ian: *Traian*, deci și *Traiana*, *Traianului*, *Traiane* și adjectivul *Traiană*) sau când are majusculă și se termină în -us (*Troianus*, *Gordianus*, *Helianthus*). Nu e căutat deloc, deci nu e marcat ca necunoscut, și își păstrează majusculele: *Traian*, *TRAIAN*, *TRAIANULUI*. Celelalte nume terminate într-o vocală + -ian (*Troian* → *Troėn*, *Stoian*) se convertesc, iar un text le păstrează cu o porțiune `[ ]` (*[Troian]*).
 
 ## Cuvinte necunoscute
 
@@ -227,7 +227,7 @@ Listele făcute de mână ale regulilor, paradigmele lemelor fără paradigmă, 
 | | `ae_oe` | cuvintele în -ae/-oe ale regulii -eẹ/aẹ/oẹ; numele în -oe din `nume` contează ca fiind ale ei și nu sunt scrise în ea | se termină în -ae sau -oe; nu e un nume în -oe din `nume` |
 | | `eea_neschimbate` | cuvintele în -eea care păstrează mereu -eē, oricare le-ar fi lema, cunoscute sau nu | se termină în -eea |
 | | `fara_masculin` | femininele în -ee a căror sosie în -eu nu e masculinul lor | se termină în -ee |
-| `neconvertite.yaml` | `nume_latine` | numele latine lăsate cum sunt (vezi *Text neconvertit*) | se termină într-o vocală + -ian |
+| `neconvertite.yaml` | `nume_latine` | numele latine lăsate cum sunt, cu orice cuvânt care începe cu unul dintre ele (vezi *Text neconvertit*) | se termină într-o vocală + -ian |
 | `a-i.yaml` | `radacini_cu_a` | rădăcinile ale căror cuvinte își păstrează â (vezi *Regula opțională â → î*) | are â |
 | `necunoscute.yaml` | `iesc` | terminațiile unui adjectiv în -esc după i (vezi *Cuvinte necunoscute*) | |
 | `clase.yaml` | (o majusculă) | clasele de litere ale contextelor, `L: [p, b, f, v, m]` (vezi mai jos) | o literă sau un digraf |

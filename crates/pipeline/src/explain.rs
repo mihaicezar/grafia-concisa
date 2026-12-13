@@ -4,15 +4,16 @@
 //! (a file and its line, dexonline, or a step), the row of the derivation that gives the form's
 //! pairs from the lemma's, and its spelling; then the word's spellings in the database, the
 //! default first. A word that dexonline doesn't give, but that `paradigme.yaml` gives a lemma
-//! without a paradigm, is explained by the records the build generates for it. It reads only the
-//! export.
+//! without a paradigm, is explained by the records the build generates for it. A Latin name, which
+//! the conversion leaves as it is and never looks up, is explained by the rule that keeps it. It
+//! reads only the export.
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 use grafia_concisa::build::{Fields, Paradigms, Record, Tables, build, reading_traced, readings, spelled_from, valid};
 use grafia_concisa::rules::{
-    Derivation, Derived, Group, PARADIGM_LINES, PARADIGMS, Pair, Source, concise_from_reference, convert_text, groups,
-    normalize, obsolete, syllabifications, syllabify_traced,
+    Derivation, Derived, Group, NO_CONVERT, PARADIGM_LINES, PARADIGMS, Pair, Source, concise_from_reference,
+    convert_text, groups, no_convert, normalize, obsolete, syllabifications, syllabify_traced,
 };
 
 use crate::report::{counted, origin_name, result};
@@ -36,12 +37,17 @@ pub fn explain(
         .map(|(r, i)| (r.fields(), i))
         .collect();
     let mut out = String::new();
-    for word in words {
-        let word = normalize(word.trim());
+    for typed in words {
+        let word = normalize(typed.trim());
         if word.is_empty() {
             continue;
         }
         let _ = writeln!(out, "{word}");
+        // the -us rule needs the word as typed, with its capital
+        if no_convert(typed.trim()) {
+            let _ = writeln!(out, "  {}\n", latin(&word));
+            continue;
+        }
         // its records, or else those generated for it (with their entry of paradigme.yaml), if the
         // build stored it (not a form with no candidate: gresei), once per lemma, hyphenation and
         // flags V and F; DEX-MDA-DOOM if any is
@@ -223,6 +229,15 @@ fn unknown(out: &mut String, word: &str, tables: &Tables, known: &HashSet<String
     let _ = writeln!(out, "    grafia: {}", spelled.concat());
 }
 
+/// Why a Latin name (`no_convert`) is left as it is, in Romanian: the name of
+/// `neconvertite.yaml: nume_latine` it starts with, or else a capitalized name in -us.
+fn latin(word: &str) -> String {
+    match NO_CONVERT.iter().find(|name| word.starts_with(*name)) {
+        Some(name) => format!("nume latin, lăsat cum e: începe cu „{name}”, din `neconvertite.yaml: nume_latine`"),
+        None => "nume latin, lăsat cum e: are majusculă și se termină în -us".into(),
+    }
+}
+
 /// The old spelling iea, in Romanian: written iė, or kept in a word of `invechite.yaml: iea_pastrate`.
 fn old_iea(kept: bool) -> &'static str {
     match kept {
@@ -352,6 +367,9 @@ mod tests {
                 "".into(), // nothing
                 "Andreei".into(),
                 "casieresei".into(),
+                // Latin names: never looked up, whatever their records
+                "Traiană".into(),
+                "Gordianus".into(),
             ],
         );
         let line = |word: &str| {
@@ -511,6 +529,12 @@ casieresei
       ie: hiat, în prefixul comun cu lema: ca perechea ie a lemei, de `{pasi.yaml:ie după altă consoană}` „ie după altă consoană”
     grafia: casieresei
   grafia implicită: casieresei
+
+traiană
+  nume latin, lăsat cum e: începe cu „traian”, din `neconvertite.yaml: nume_latine`
+
+gordianus
+  nume latin, lăsat cum e: are majusculă și se termină în -us
 
 "
         .replace("{paradigm}", &PARADIGM_LINES[0].to_string())

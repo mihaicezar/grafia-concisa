@@ -173,7 +173,7 @@ Text is normalized to NFC. For lookup, ş/ţ with cedilla are treated as ș/ț w
 
 The text between `[` and `]` is left as it is, byte for byte: no conversion, no â → î, no normalization. The brackets are dropped. It works in both directions: *Soare [fier ceai â] fier* → *Sōre fier ceai â fẹr*; *[fẹr] fẹr* → *fẹr fier*. The first `]` closes a span, so spans don't nest (*[a [fier] ceai]* → *a [fier cēi]*), and a `[` or `]` with no partner stays in the text as an ordinary character. An empty span (`[]`) vanishes. In the core's `convert` and `revert`, a span is a segment of its own with `literal: true` and `t` its inside; the rest is converted as usual, and the â → î switch skips the spans.
 
-Names of Latin origin are not converted. A word is a Latin name when it is in `neconvertite.yaml: nume_latine` (names ending in a vowel + -ian, exact forms only: *Traian*) or when it is capitalized and ends in -us (*Troianus*, *Gordianus*, *Helianthus*). It is never looked up, so it is not flagged as unknown, and it keeps its case: *Traian*, *TRAIAN*. The list covers exact forms only, for now: its other forms (*Traiana*, *Traiană* → *Traėnă*) and the other names in a vowel + -ian (*Troian* → *Troėn*, *Stoian*) are converted, and a text keeps them with a `[ ]` span (*[Traiana]*). Forms may be added to the list later.
+Names of Latin origin are not converted. A word is a Latin name when it starts with a name of `neconvertite.yaml: nume_latine` (names ending in a vowel + -ian: *Traian*, and so *Traiana*, *Traianului*, *Traiane* and the adjective *Traiană*) or when it is capitalized and ends in -us (*Troianus*, *Gordianus*, *Helianthus*). It is never looked up, so it is not flagged as unknown, and it keeps its case: *Traian*, *TRAIAN*, *TRAIANULUI*. The other names in a vowel + -ian (*Troian* → *Troėn*, *Stoian*) are converted, and a text keeps them with a `[ ]` span (*[Troian]*).
 
 ## Unknown words
 
@@ -225,7 +225,7 @@ The hand lists of the rules, the paradigms of the lemmas without one, the steps 
 | | `ae_oe` | the words in -ae/-oe of the -eẹ/aẹ/oẹ rule; the names in -oe of `nume` count as its words, and are not written in it | ends in -ae or -oe; is no name in -oe of `nume` |
 | | `eea_neschimbate` | the words in -eea that always keep -eē, whatever their lemma, known or not | ends in -eea |
 | | `fara_masculin` | the feminines in -ee whose -eu look-alike is no masculine | ends in -ee |
-| `neconvertite.yaml` | `nume_latine` | the Latin names left as they are (see *Text not converted*) | ends in a vowel + -ian |
+| `neconvertite.yaml` | `nume_latine` | the Latin names left as they are, with every word that starts with one (see *Text not converted*) | ends in a vowel + -ian |
 | `a-i.yaml` | `radacini_cu_a` | the roots whose words keep â (see *Optional rule: â → î*) | holds â |
 | `necunoscute.yaml` | `iesc` | the endings of an -esc adjective after i (see *Unknown words*) | |
 | `clase.yaml` | (a capital) | the classes of letters of the contexts, `L: [p, b, f, v, m]` (see below) | a letter or a digraph |
