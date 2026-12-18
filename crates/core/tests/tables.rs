@@ -952,7 +952,18 @@ const TEXTS: &[(&str, bool, &str, &[&str], bool)] = &[
         &[],
         true,
     ),
-    ("Traiană Troian", false, "Traėnă Troėn", &["Traiană", "Troian"], true), // exact forms only; the others convert
+    // a word that starts with a name of the list: its forms and Traiană (a lemma in dexonline;
+    // here, like the forms, a word missing from the test database)
+    (
+        "Traiana Traianului TRAIANE",
+        false,
+        "Traiana Traianului TRAIANE",
+        &[],
+        true,
+    ),
+    ("Traiană", false, "Traiană", &[], true),
+    ("Troian Troiana", false, "Troėn Troėna", &["Troian", "Troiana"], true), // other names in -ian convert
+    ("straiana", false, "straėna", &["straiana"], true),                     // the name must start the word
     ("zzoaus Zzoaus", false, "zzōus Zzoaus", &["zzoaus"], true),             // -us: a name, with a capital
     // the old iea, in unknown words too, and the words of invechite.yaml: iea_pastrate
     ("Gingiea, VIEAȚA", false, "Gingiė, VIĖȚA", &["VIEAȚA"], true),
@@ -1226,8 +1237,17 @@ fn lookup_words() {
         assert!(r.alternatives.is_empty(), "{name}");
 
         // Latin names are left as they are, and are no unknown words
-        let r = lookup(&["Traian", "Traianus", "Troian"], dict, Options::default());
-        let results = [("Traian", "traian"), ("Traianus", "traianus"), ("Troian", "troėn")];
+        let r = lookup(
+            &["Traian", "Traianului", "Traianus", "Troian"],
+            dict,
+            Options::default(),
+        );
+        let results = [
+            ("Traian", "traian"),
+            ("Traianului", "traianului"),
+            ("Traianus", "traianus"),
+            ("Troian", "troėn"),
+        ];
         assert_eq!(pairs(&r), expected(&results), "{name}");
         assert_eq!(r.unknown, ["Troian"], "{name}");
 

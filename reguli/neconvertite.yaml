@@ -1,6 +1,10 @@
 # Cuvintele care rămân cum sunt.
 
-# Numele de origine latină terminate într-o vocală + -ian (Traian, nu Traėn), deocamdată doar
-# formele exacte: Traiana, Traiană și celelalte nume, Stoian, Boian, Troian, se convertesc, iar
-# o porțiune [ ] le păstrează. Numele în -us nu au nevoie de listă.
+# Numele de origine latină terminate într-o vocală + -ian (Traian, nu Traėn): orice cuvânt care
+# începe cu unul dintre ele rămâne cum e, cu formele lui și adjectivul făcut din el (Traiana,
+# Traianului, Traiană). Celelalte nume în -ian, Stoian, Boian, Troian, se convertesc, iar o
+# porțiune [ ] le păstrează. Numele în -us nu au nevoie de listă.
+# Atenție: un nume de aici prinde orice cuvânt care începe cu el, cu literă mică sau mare, deci
+# și cuvintele obișnuite care încep la fel (boian ar lăsa neconvertite și boiangiu, boiandroc,
+# boiangioaie); traian nu prinde în dexonline decât pe Traian și Traiană.
 nume_latine: [traian]

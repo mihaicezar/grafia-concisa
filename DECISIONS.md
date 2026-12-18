@@ -139,6 +139,7 @@ This file is the log of closed decisions: what was decided, when, and why, with 
   - The page tells the user in its footer.
 - **2026-10-14: Latin names are left as they are** (*Traian*, not *Traėn*). **Why:** Cezar's request: a name of Latin origin keeps its spelling.
   - The names ending in a vowel + *-ian* are a hand list (`rules::NO_CONVERT`, for now *Traian*), exact forms only, for now: *Traiana*, *Traiană* and the like are converted, and the user keeps them with `[ ]` (*[Traiana]*); they may join the list later. **Why:** dexonline doesn't tell Latin names from native or Slavic ones (*Stoian*, *Boian*, *Troian* are converted as ordinary words).
+    - **2026-12-13, reopened: every word that starts with a name of the list is left as it is**, not the exact form alone: *Traiana*, *Traianului*, *Traiane*, and *Traiană* (*Columna Traiană*). **Why:** the forms of a Latin name, and the adjective made from it, are Latin names too; and they can't come from dexonline's records, which list *Traian* as invariable, with no other form, and *Traiană* as a lemma of its own. Spec: *Text not converted*.
   - The names in *-us* are left as they are too, with no list (*Troianus*, *Gordianus*, *Helianthus*). They must be capitalized, so that no common word is caught.
     - **2026-10-14, accepted:** the rule also catches the capitalized *Bielorus* (it was *Bẹlorus*), the one Romanian word of the 18 the database has. **Why:** Cezar prefers the simple rule to an exception list.
 
