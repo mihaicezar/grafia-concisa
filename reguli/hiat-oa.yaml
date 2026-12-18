@@ -1,4 +1,4 @@
-# Neologismele în care oa e hiat (două silabe): coagulat, coaliție, protozoar.
+# Neologismele în care oa e hiat (două silabe): coagulat, coaliție, protozoar, hipoacuzic.
 # Altfel oa e diftong (soare, mozoară). Tabelul acesta e consultat de pasul „oa în
 # neologisme” din pasi.yaml, care spune unde se aplică.
 #
@@ -20,3 +20,13 @@
   exemple: [coagulat, coabita, coaliție, coalizat, protozoar, cazoar]
   contraexemple: [mozoară]
   reper_dex: [coagul, protozoar]
+
+# Prefixele savante în -o urmate de a: oa e hiat oricare ar fi restul cuvântului, chiar dacă nu e un
+# cuvânt cunoscut de cel puțin 4 litere (monoax, hipoacuzic), deci nu sunt prefixe ale pasului
+# „prefix și un cuvânt cunoscut”. Tiparele încep cuvântul (nu vitaminoasă, laminoare), afară de
+# retroa, care stă și după ne- (neretroactivitate). Și coacervat (co-a-cer-vat).
+- tipar: [^aminoa, ^fonoa, ^hipoa, ^monoa, ^narcoa, ^paleoa, retroa, ^tensioa, ^turboa, coacerv]
+  exemple: [aminoacidemie, fonoabsorbant, hipoacuzic, monoax, narcoanaliză, paleoarctic, retroacțiune,
+            neretroactivitate, tensioactiv, turboagregat, coacervat]
+  reper_dex: [aminoacid, fonoabsorbant, hipoacuzie, monoatomic, narcoanaliză, paleoantropologie,
+              retroactiv, tensioactiv, turboagregat, coacervație]

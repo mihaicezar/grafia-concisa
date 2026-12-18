@@ -38,6 +38,11 @@ This file is the log of closed decisions: what was decided, when, and why, with 
 
 ## Syllabification (spec: *Syllabification source*)
 - **Source: dexonline.** **2026-09-27:** dexonline always prevails over the rules, which only fill in what it does not cover.
+- **2026-12-13: the pronunciation notes of DEX '98/'96 are evidence for the fallback rules, not a source of syllabifications.** Where a note disagrees with the rules alone and dexonline doesn't syllabify the word, the rules are corrected case by case, by new entries and steps that cite the note in their `reper_dex`. **Why:** a note belongs to a headword, not to a word, and some notes are older pronunciations. As a source, the note of the rare verb *a grea* would have made the adjective *grea* a hiatus, *piezometric* would have parted from *piezoelectric*, which DOOM cuts *pie-zo-*, and only DEX '98's headwords would have gained, not the rest of their families (*creaționistă*, *meatoscopie*) nor unknown words. Spec: *Syllabification source*.
+  - Of the 72 lemmas where the rules decide a pair against a note (the export of 2026-12-08), these keep the rules' cut:
+    - the *piezo-* words are a diphthong, as DOOM cuts *piezoelectric* and *piezometru* (*piezometric* → *pẹzometric*);
+    - ie and ia after a vowel stay a diphthong, as DOOM cuts them, and as DEX does in the same families (*tăia* `tă-ia`, *rambleia* `-ble-ia`): *rambleiator*, *răpăială*, *tăieței*;
+    - the rare verb *a grea* (to rig a ship, `gre-a`) is written like the adjective *grea*, *grē*, with no switch.
 - **2026-09-27: partial syllabifications are used.** **Why:** dexonline syllabifies completely only about 5% of the lemmas with ie/ia/ea/oa, and many of the rest are partial.
 - **2026-09-27: rule-based fallback syllabifier.** This reverses the earlier deferral. The rules are knowingly incomplete and will be refined over time.
 - **2026-09-27: Cezar's explicit syllabifications** (`rules::SYLLABIFICATIONS`) beat both dexonline and the rules (*neant* `ne-ant`). Since 2026-09-29, an entry may give several readings (*miază*: noon, the default, and myiasis).
@@ -81,6 +86,7 @@ This file is the log of closed decisions: what was decided, when, and why, with 
   - the *coaliț-* stem has no *coalit-* spelling.
   - **Why:** each exception was checked against every dexonline word it decides; these were the ones that gave a wrong spelling.
 - **2026-10-05: final -ii after a consonant is a hiatus in verb infinitives only** (*sfi-i*, *pri-i*; not *copii*). **Why:** dexonline syllabifies none of the -ii verbs, and without the cut their forms came out as diphthongs (*sfiește*, *priască* are *sfi-eș-te*, *pri-as-că*).
+- **2026-12-13: oa after the learned prefixes amino-, fono-, hipo-, mono-, narco-, paleo-, retro-, tensio- and turbo- is a hiatus, whatever follows** (*aminoacidemie*, *hipoacuzic*, *monoax*, *turboagregat*), and so is the oa of *coacervat*. **Why:** the DEX '98/'96 notes and dexonline cut them so (*monoatomic* `mo-no-a-`, *retroactiv* `re-tro-ac-tiv`, *hipoacuzic* `-po-a-`); as prefixes of the prefix step they would need the rest to be a known word of at least 4 letters, which *ax* and *acuzic* are not. No word of dexonline that starts with them has the diphthong oa. Spec: the fallback table.
 
 ## Long infinitives in -iare (spec: *Syllabification source*)
 - **2026-10-09: a long infinitive in -iare is written -iere**, then follows the -iere rules (*apreciare* → *apreciere*, *tăiare* → *tăẹre*). **Why:** long infinitives in -iare are incorrect; the correct form always ends in -iere.
