@@ -142,6 +142,7 @@ This file is the log of closed decisions: what was decided, when, and why, with 
     - **2026-12-13, reopened: every word that starts with a name of the list is left as it is**, not the exact form alone: *Traiana*, *Traianului*, *Traiane*, and *Traiană* (*Columna Traiană*). **Why:** the forms of a Latin name, and the adjective made from it, are Latin names too; and they can't come from dexonline's records, which list *Traian* as invariable, with no other form, and *Traiană* as a lemma of its own. Spec: *Text not converted*.
   - The names in *-us* are left as they are too, with no list (*Troianus*, *Gordianus*, *Helianthus*). They must be capitalized, so that no common word is caught.
     - **2026-10-14, accepted:** the rule also catches the capitalized *Bielorus* (it was *Bẹlorus*), the one Romanian word of the 18 the database has. **Why:** Cezar prefers the simple rule to an exception list.
+    - **2026-12-18:** only the name itself is left as it is; its inflected forms are converted like any other word (*Troianusului* → *Troėnusului*), and the user keeps them with `[ ]`. **Why:** Romanian says *lui Troianus*, so such forms are rare, and the rule stays simple. Spec: *Text not converted*.
 
 ## Reverse conversion (spec: *Reverse conversion*)
 - Concise → standard is currently a plain character map. Reverse conversion (*Concis → standard* in the web app) and its round-trip test are kept for now.
