@@ -252,6 +252,22 @@ const HOMOGRAPHS: &[(&str, &[&str])] = &[
     ("apreciarea", &["aprecierē", "apreciarē"]),    // a long infinitive in -iare: obsolete
     ("tăiarea", &["tăẹrē", "tăėrē"]),
     ("înjunghiare", &["înjunghiere", "înjunghiare"]), // a hiatus, like înjunghiere (not înjunghėre)
+    ("acheulean", &["acheuleēn", "acheulean"]),       // obsolete: the -eean form, then its own, a hiatus
+    ("aramean", &["arameēn", "aramean"]),
+    ("arameancă", &["arameēncă", "arameancă"]),
+    ("chelean", &["cheleēn", "chelean"]),
+    ("cornean", &["corneēn", "cornean"]),
+    ("corneană", &["corneēnă", "corneană"]),
+    ("galilean", &["galileēn", "galilean"]),
+    ("galileană", &["galileēnă", "galileană"]),
+    ("herculean", &["herculeēn", "herculean"]),
+    ("hiperborean", &["hiperboreēn", "hiperborean"]),
+    ("marmorean", &["marmoreēn", "marmorean"]),
+    ("mediteranean", &["mediteraneēn", "mediteranean"]),
+    ("solutrean", &["solutreēn", "solutrean"]),
+    ("teleostean", &["teleosteēn", "teleostean"]),
+    ("trahean", &["traheēn", "trahean"]),
+    ("mediteraneeni", &[]), // a form of mediteraneean too
 ];
 // (text, number of segments): plain text is merged into one segment, others stay apart
 const SEGMENTS: &[(&str, usize)] = &[
@@ -627,6 +643,45 @@ const OBSOLETE_RECORDS: &[&[&str]] = &[
     &["aliniară", "alinia", "-ni-a", "S", "V", "I77.0"],
     &["aliniere", "aliniere", "-ni-e-re", "S", "", "I30.0"],
     &["alineare", "alineare", "", "S", "", "I30.0"],
+    &["acheulean", "acheulean", "", "S", "I25.0"], // an -ean lemma, paired with its -eean lemma (invechite.yaml)
+    &["acheuleean", "acheuleean", "a-cheu-", "S", "I25.0"],
+    &["aramean", "aramean", "", "S", "I25.0"],
+    &["arameean", "arameean", "", "S", "I25.0"],
+    &["arameancă", "arameancă", "", "S", "I9.0"],
+    &["arameeancă", "arameeancă", "", "S", "I9.0"],
+    &["chelean", "chelean", "", "S", "I25.0"], // the adjective, no -eean form to pair it with...
+    &["chelean", "chelean", "", "S", "I17.0"], // ...then the noun, paired with cheleean
+    &["cheleean", "cheleean", "che-le-ean", "S", "I17.0"],
+    &["cornean", "cornean", "", "S", "I25.0"],
+    &["corneean", "corneean", "cor-ne-ean", "S", "I25.0"],
+    &["corneană", "corneană", "", "S", "I9.0"],
+    &["corneeană", "corneeană", "cor-ne-ea-nă", "S", "I9.0"],
+    &["galilean", "galilean", "", "S", "I1.0"],
+    &["galileean", "galileean", "-le-ean", "S", "I1.0"],
+    &["galileană", "galileană", "", "S", "I9.0"],
+    &["galileeană", "galileeană", "-le-ea-nă", "S", "I9.0"],
+    &["herculean", "herculean", "", "S", "I25.0"],
+    &["herculeean", "herculeean", "-le-ean", "S", "I25.0"],
+    &["hiperborean", "hiperborean", "", "S", "I25.0"],
+    &["hiperboreean", "hiperboreean", "-re-ean", "S", "I25.0"],
+    &["marmorean", "marmorean", "", "S", "I25.0"],
+    &["marmoreean", "marmoreean", "-re-ean", "S", "I25.0"],
+    &["mediteranean", "mediteranean", "", "S", "I25.0"],
+    &["mediteraneean", "mediteraneean", "-ne-ean", "S", "I25.0"],
+    &["solutrean", "solutrean", "", "S", "I25.0"],
+    &["solutreean", "solutreean", "-tre-ean", "S", "I25.0"],
+    &["teleostean", "teleostean", "", "S", "I1.0"],
+    &["teleosteean", "teleosteean", "te-le-os-te-ean", "S", "I1.0"],
+    &["trahean", "trahean", "", "S", "I25.0"],
+    &["traheean", "traheean", "tra-he-ean", "S", "I25.0"],
+    &["mediteraneeni", "mediteranean", "", "P", "I27.0"], // a form of both lemmas: not obsolete
+    &["mediteraneeni", "mediteraneean", "-ne-ean", "P", "I27.0"],
+    &["mediteraneanul", "mediteranean", "", "S", "I29.0"], // two forms of one inflection and variant...
+    &["mediteraneanu", "mediteranean", "", "S", "I29.0"],
+    &["mediteraneeanul", "mediteraneean", "-ne-ean", "S", "I29.0"], // ...each paired with the one that ends like it
+    &["mediteraneeanu", "mediteraneean", "-ne-ean", "S", "I29.0"],
+    &["mazdean", "mazdean", "", "S", "F", "I85.0"], // no paradigm: no form of mazdeean to pair it with
+    &["mazdeean", "mazdeean", "", "S", "I1.0"],
 ];
 // Obsolete words: (word, its current forms, in its case; none if not obsolete)
 const OBSOLETE_WORDS: &[(&str, &[&str])] = &[
@@ -646,6 +701,11 @@ const OBSOLETE_WORDS: &[(&str, &[&str])] = &[
     ("Apreciarea", &["Aprecierea"]),   // a long infinitive in -iare
     ("avantagieri", &[]),              // ...whose form is already its -iere spelling: not obsolete
     ("conciliare", &[]),               // also the adjective conciliar
+    ("Mediteranean", &["Mediteraneean"]),
+    ("mediteraneanul", &["mediteraneeanul"]), // one inflection and variant: the form that ends like it
+    ("mediteraneanu", &["mediteraneeanu"]),   // (not mediteraneeanul)
+    ("mediteraneeni", &[]),                   // a form of mediteraneean too
+    ("mazdean", &[]),                         // no paradigm: no current form to pair it with
 ];
 // Lemmas that dexonline lists without a paradigm (every record I85, with F), and the forms of a
 // model of paradigme.yaml, for the test DB
@@ -746,9 +806,10 @@ const TEXTS: &[(&str, bool, &str, &[&str], bool)] = &[
     ("SOARE", false, "SŌRE", &[], true),
     ("Iepure, fier și ceai.", false, "Ẹpure, fẹr și cēi.", &[], true),
     ("Real teatru", false, "Real teatru", &[], true),
-    ("Știam", false, "Știam", &[], true),   // the verb flag reaches the derivation
-    ("menție", false, "menție", &[], true), // a headword beats a derived form
-    ("vierea", false, "vierē", &[], true),  // the noun viere (a via) keeps its hiatus
+    ("mazdean", false, "mazdean", &[], true), // an obsolete lemma with no pair: its own spelling, a hiatus
+    ("Știam", false, "Știam", &[], true),     // the verb flag reaches the derivation
+    ("menție", false, "menție", &[], true),   // a headword beats a derived form
+    ("vierea", false, "vierē", &[], true),    // the noun viere (a via) keeps its hiatus
     // unknown forms of a known -iesc lemma
     (
         "harabagiasca harabagiască harabagiești",
