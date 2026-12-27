@@ -24,6 +24,56 @@ leme:
   - lema: ra-chi-a-rea-să
     actuala: rachiereasă
     tulpina: rachiare
+  # -ean, cu hiat (DEX '98/'96: mediteranean -ne-an), unde dexonline are și forma în -eean, pe care
+  # o dă DOOM (mediteraneean, -ne-ean); femininele urmează masculinul (arameancă, ca aramean)
+  - lema: a-cheu-le-an
+    actuala: acheuleean
+    tulpina: acheule
+  - lema: a-ra-me-an
+    actuala: arameean
+    tulpina: arame
+  - lema: a-ra-me-an-că
+    actuala: arameeancă
+    tulpina: arame
+  - lema: che-le-an
+    actuala: cheleean
+    tulpina: chele
+  - lema: cor-ne-an
+    actuala: corneean
+    tulpina: corne
+  - lema: cor-ne-a-nă
+    actuala: corneeană
+    tulpina: corne
+  - lema: ga-li-le-an
+    actuala: galileean
+    tulpina: galile
+  - lema: ga-li-le-a-nă
+    actuala: galileeană
+    tulpina: galile
+  - lema: her-cu-le-an
+    actuala: herculeean
+    tulpina: hercule
+  - lema: hi-per-bo-re-an
+    actuala: hiperboreean
+    tulpina: hiperbore
+  - lema: mar-mo-re-an
+    actuala: marmoreean
+    tulpina: marmore
+  - lema: maz-de-an
+    actuala: mazdeean
+    tulpina: mazde
+  - lema: me-di-te-ra-ne-an
+    actuala: mediteraneean
+    tulpina: mediterane
+  - lema: so-lu-tre-an
+    actuala: solutreean
+    tulpina: solutre
+  - lema: te-le-os-te-an
+    actuala: teleosteean
+    tulpina: teleoste
+  - lema: tra-he-an
+    actuala: traheean
+    tulpina: trahe
 
 # Lemele în -iare care nu sunt infinitive lungi (fiare: s.f. pl.; mobiliare: s.n.); nu primesc
 # forme din paradigme.yaml

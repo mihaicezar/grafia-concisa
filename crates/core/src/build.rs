@@ -333,6 +333,22 @@ fn clean(value: &str) -> String {
     normalize(value.trim())
 }
 
+/// The form of the current lemma that an obsolete `form` pairs with, among `forms`, the current
+/// lemma's forms of the inflection and variant of one of its records: the one that ends like it
+/// the longest, the first of a tie (mediteraneanu: mediteraneeanu, not mediteraneeanul, which
+/// dexonline gives the same inflection and variant).
+fn paired<'a>(form: &str, forms: &'a [String]) -> Option<&'a String> {
+    let common = |c: &String| {
+        form.chars()
+            .rev()
+            .zip(c.chars().rev())
+            .take_while(|(a, b)| a == b)
+            .count()
+    };
+    // max_by_key keeps the last of a tie: in reverse order, the first
+    forms.iter().rev().max_by_key(|c| common(c))
+}
+
 /// A form's best reading so far: is the spelling the form's own, is it backed by
 /// more than rules, is the form the lemma itself, and the source of the cuts.
 type Priority = (bool, bool, bool, Source);
@@ -352,8 +368,8 @@ struct Entry {
     common: bool,
     /// the lemmas of its records
     lemmas: Vec<String>,
-    /// (place in rules::OBSOLETE, current lemma, inflection, own spelling) of each obsolete
-    /// lemma's first record
+    /// (place in rules::OBSOLETE, current lemma, inflection, own spelling) of each record of an
+    /// obsolete lemma, in their order
     obsolete: Vec<(usize, String, String, String)>,
     /// (its own spelling, its -iere form) of the first record of a long infinitive in -iare
     long_infinitive: Option<(String, String)>,
@@ -371,7 +387,9 @@ struct Entry {
 /// unless another record gives the same form (conciliare: the adjective conciliar); it is
 /// obsolete, unless it is its -iere spelling already (avantagieri).
 /// A form whose every record is of an obsolete lemma (rules::OBSOLETE) takes the
-/// spelling of the current lemma's form with the same inflection, and its own spelling
+/// spelling of the current lemma's form with the same inflection as one of its records, the
+/// first that has one (chelean: the noun, with cheleean), the one that ends like it of several
+/// (mediteraneanu: mediteraneeanu, not mediteraneeanul), and its own spelling
 /// (from its own syllabification) is its one alternative (alineează: aliniėză, or
 /// alineēză); the row records the current form, for the footnote.
 /// A form in rules::SYLLABIFICATIONS takes all its spellings from there, whatever
@@ -436,8 +454,9 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
     let mut rows: IndexMap<String, Entry> = IndexMap::new();
     // forms with no candidate, spelled like an -ee spelling (zeii) -> DEX-MDA-DOOM
     let mut unchanged: IndexMap<String, bool> = IndexMap::new();
-    // (current lemma, inflection) -> its form, for the forms of obsolete lemmas
-    let mut currents: HashMap<(String, String), String> = HashMap::new();
+    // (current lemma, inflection) -> its forms, in their order, for the forms of obsolete lemmas;
+    // dexonline may give several the same inflection and variant (mediteraneeanul, mediteraneeanu)
+    let mut currents: HashMap<(String, String), Vec<String>> = HashMap::new();
     // lemmas in -ee with a masculine: their -eu form is a masculine noun or an adjective (flag 'M'),
     // for the -ee rule (zee <- zeu; not coree <- coreu: EE_NOT_MASCULINE)
     let mut with_masculine: HashSet<String> = HashSet::new();
@@ -492,7 +511,10 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
         if let Some(i) = &inflection
             && OBSOLETE.iter().any(|(_, current, ..)| *current == lemma)
         {
-            currents.entry((lemma.clone(), i.clone())).or_insert(form.clone());
+            let forms = currents.entry((lemma.clone(), i.clone())).or_default();
+            if !forms.contains(&form) {
+                forms.push(form.clone());
+            }
         }
         // a generated form that dexonline gives, of any lemma, is not generated
         if generated && rows.get_index_of(&form).is_some_and(|i| i < read_rows) {
@@ -615,9 +637,7 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
                 }
             }
             (None, Some((place, current))) => {
-                if let Some(i) = inflection
-                    && !row.obsolete.iter().any(|o| o.0 == place)
-                {
+                if let Some(i) = inflection {
                     let own = first.expect("a reading");
                     row.obsolete.push((place, current.to_string(), i, own));
                 }
@@ -643,14 +663,19 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
         } else if let Some((own, current)) = &row.long_infinitive {
             (current != form).then(|| (vec![row.concise.clone(), own.clone()], vec![current.clone()]))
         } else {
-            // each obsolete lemma's reading, in the order of rules::OBSOLETE
-            let mut readings: Vec<_> = row
-                .obsolete
-                .iter()
-                .filter_map(|(place, lemma, inflection, own)| {
-                    Some((*place, currents.get(&(lemma.clone(), inflection.clone()))?, own))
-                })
-                .collect();
+            // each obsolete lemma's reading, in the order of rules::OBSOLETE: that of its first record
+            // with a current form of the same inflection (chelean: the noun, paired with cheleean, not
+            // the adjective, which has no -eean form)
+            let mut readings: Vec<(usize, &String, &String)> = Vec::new();
+            for (place, lemma, inflection, own) in &row.obsolete {
+                if !readings.iter().any(|(p, ..)| p == place)
+                    && let Some(c) = currents
+                        .get(&(lemma.clone(), inflection.clone()))
+                        .and_then(|forms| paired(form, forms))
+                {
+                    readings.push((*place, c, own));
+                }
+            }
             readings.sort_by_key(|(place, ..)| *place);
             let mut current: Vec<String> = Vec::new();
             for (_, c, _) in &readings {
@@ -660,6 +685,9 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
             }
             let own = readings.iter().map(|(.., own)| own.to_string());
             match current.as_slice() {
+                // its current form is the form itself, a form of the current lemma too, whose record
+                // is not stored without a digraph (mediteraneeni, of mediteranean and mediteraneean)
+                _ if current.contains(form) => None,
                 [] => None,
                 // one current form: its spelling, then the obsolete ones (alineează: aliniėză, alineēză)
                 [one] => {
