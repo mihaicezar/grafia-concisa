@@ -40,6 +40,14 @@
   exemple: [nuclear, denuclearizat, creator, pancreatic, reactor, reacție, steatoză, meandru, aleator, beatific, cereale]
   reper_dex: [creator, nuclear]
 
+# creați, nu creaț, care ar prinde și creață, acreață (native); nici formele verbelor native în -cri:
+# acreați, înăcreați, încuscreați, socreați (← acri, înăcri, încuscri, socri)
+- tipar: [creați]
+  non_ante: [^a, nă, us, ^so]
+  exemple: [creaționist, recreațiune, increați]
+  contraexemple: [acreați, înăcreați, încuscreați, socreați]
+  reper_dex: [creație]
+
 - tipar: [reali, ideali]
   exemple: [realizat, idealist]
   reper_dex: [realist, idealist]
@@ -49,3 +57,27 @@
   non_ante: [ră, sto]
   exemple: [boreale, hiperboreală]
   contraexemple: [răboreală, stoboreală]
+
+# pean e imnul; peană, varianta lui pană, e nativ
+- tipar: [pancreas, ^aneant, ^meat, palearct, ^idea, ^pean$]
+  exemple: [hepatopancreas, aneantizat, meat, meatoscopie, palearctic, idea, ideare, pean]
+  contraexemple: [peană]
+  reper_dex: [pancreas, aneantiza, meat, palearctic, idea, pean]
+
+# cine- (de la cinema) + a; nu cineag, cu sufixul -eag, ca drumeag, nici cinează (← a cina),
+# nici numele Cinea
+- tipar: [^cinea]
+  non_post: [g, ză$, $]
+  exemple: [cineamatorism, cineanimație, cineast]
+  contraexemple: [cineag, cinează, cinea]
+  reper_dex: [cineast, cineanimație]
+
+# -an după o temă în e, cu pluralul în -eeni (paludean, paludeeni), unde dexonline n-are o lemă în
+# -eean; -ean nativ, cu pluralul în -eni (muntean, munteni; european, europeni), e diftong
+- tipar: [acropolean, boolean, cananean, eburnean, ^erculean, goethean, lassallean, ^licean,
+          nietzschean, paludean, pavlicean, peritrahean, prechelean, sabean, submediteranean,
+          transmediteranean]
+  exemple: [acropolean, boolean, cananean, eburnean, erculean, goethean, lassallean, liceancă,
+            nietzschean, paludean, pavlicean, peritrahean, prechelean, sabean, submediteranean,
+            transmediteranean]
+  reper_dex: [licean, paludean, transmediteranean]
