@@ -21,3 +21,12 @@
 - terminatie: iare
   model: apreciare
   exemple: [subliniare, plagiare, tăiare]
+
+# verbele în -ieta cu -ez la prezent, ca impieta (impietez): inchieta, închieta (fr. inquiéter)
+# și împieta, varianta lui impieta (fr. empiéter); nu substantivele cucuieta (Mold., cucuiată),
+# proprieta (înv., proprietate), soțieta (înv., societate), nici voieta, varianta lui văita
+# (mă vait)
+- terminatie: ieta
+  model: impieta
+  exceptii: [cucuieta, proprieta, soțieta, voieta]
+  exemple: [inchieta, închieta, împieta]

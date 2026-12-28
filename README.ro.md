@@ -50,7 +50,7 @@ Despărțirea unei leme este cea explicită a lui Cezar, dacă există (`silabis
 | -iere, infinitive lungi | ie | -iere, -ierea, -ieri, -ierii, -ierile, -ierilor final după L sau P (infinitive lungi; după o vocală e diftong, vezi mai sus: *tăiere*) | hiat | *copiere*, *apreciere*, *veghiere*, *învierea*, *aprecierilor* |
 | -ier, -ieră, -iereasă | ie | -ier, -ieră, -iereasă final și formele lui -iereasă, după L sau P, într-un cuvânt de mai mult de o silabă | hiat | *bărbier*, *plumier*, *banchier*, *genunchier*, *legumieră*, *rachiereasă*, *pompiereasă* (nu *fier*, *zbier*) |
 | -iesc | ie | -iesc final (adjective) după L sau P | hiat | *fiesc*, *zapciesc*, *surugiesc* |
-| ie în neologisme | ie | după L sau P, în rădăcini și terminații neologice (`hiat-ie.yaml`): gien, pieton, cviet, societ, soviet, vien, miel + o/in/it/ie, -ietor/-ietoare, bier care nu e nici la început de cuvânt, nici după z/s | hiat | *igienă*, *pieton*, *sovietism*, *cvietism*, *vienez*, *mielită*, *poliomielită*, *așchietor*, *bărbierit*, *corăbierie* (nu *miel*, *mielușor*, *zbiera*) |
+| ie în neologisme | ie | după L sau P, în rădăcini și terminații neologice (`hiat-ie.yaml`): gien, pieton, cviet, societ, soviet, vien, miel + o/in/it/ie/en (nu + oș), pielo (nu pielos, pieloteie), chiet + is/iș/iz/iv/ud, inchiet, închiet, împieta, împietăr, trepied, tripied, bipied, pompier, bief, prezbiest, sfieț, supieu, zapcier, -ietor/-ietoare/-ietur-, bier care nu e nici la început de cuvânt, nici după z/s | hiat | *igienă*, *pieton*, *sovietism*, *cvietism*, *vienez*, *mielită*, *poliomielită*, *mielencefal*, *pielografie*, *cistopielografie*, *chietist*, *chietudine*, *inchieta*, *închietare*, *închiet*, *împieta*, *împietări*, *trepied*, *bipied*, *pompierism*, *bief*, *prezbiestezie*, *sfieț*, *supieu*, *zapcierie*, *așchietor*, *chietoare*, *apropietură*, *junghietură*, *bărbierit*, *corăbierie* (nu *miel*, *mielușor*, *mieloșel*, *pielos*, *chietică*, *împietri*, *zbiera*) |
 | ie după labială sau palatală | ie | după L sau P | diftong | *fier*, *piept*, *pieptene* |
 | ie după altă consoană | ie | după altă consoană | hiat | *prieten*, *cartier* |
 | restul | orice altceva (ea, oa, ...) | oriunde | diftong | *seară*, *soare* |
@@ -160,6 +160,7 @@ dexonline dă unele leme fără paradigmă: nu le-a clasificat încă (modelul T
 |---|---|---|
 | -easă | *boiereasă* | *rachiareasă*: *rachiarese*, *rachiareasa*, *rachiaresei*, *rachiaresele*, *rachiareselor*, *rachiareaso*; *casiereasă*, *vistiereasă* |
 | -iare | *apreciare* | *subliniare*: *subliniarea* (*sublinieri*, *sublinierii*, ... sunt forme ale lui *subliniere*); *plagiare*, *tăiare* |
+| -ieta | *impieta* | *închieta*: *închietez*, *închietează*, *închietând*, ...; *inchieta*, *împieta* (nu excepțiile *cucuieta*, *proprieta*, *soțieta*, *voieta*) |
 
 Formele se scriu din lema lor, ca formele pe care le dă dexonline (vezi *Sursa despărțirii în silabe*): cele ale unui infinitiv lung în -iare, în -iere (*subliniarea* → *sublinierē*, sau *subliniarē*, vezi *Forme învechite*), iar cele ale unei leme învechite, ca formele lemei ei actuale (*rachiaresei* → *rachieresei*, sau *rachiaresei*). Sînt cuvinte cunoscute, nemarcate. O formă pe care dexonline o dă, la orice lemă, nu e generată (*sublinieri*, formă a lui *subliniere*), și nici lema însăși, care e deja cuvîntul-titlu.
 
