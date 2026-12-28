@@ -48,7 +48,7 @@ A lemma's syllabification is Cezar's explicit one when listed (`silabisiri.yaml`
 | -iere, infinitive lungi | ie | final -iere, -ierea, -ieri, -ierii, -ierile, -ierilor after L or P (long infinitives; after a vowel it is a diphthong, see above: *tăiere*) | hiatus | *copiere*, *apreciere*, *veghiere*, *învierea*, *aprecierilor* |
 | -ier, -ieră, -iereasă | ie | final -ier, -ieră, -iereasă and the forms of -iereasă, after L or P, in a word of more than one syllable | hiatus | *bărbier*, *plumier*, *banchier*, *genunchier*, *legumieră*, *rachiereasă*, *pompiereasă* (not *fier*, *zbier*) |
 | -iesc | ie | final -iesc (adjectives) after L or P | hiatus | *fiesc*, *zapciesc*, *surugiesc* |
-| ie în neologisme | ie | after L or P, in neologism stems and endings (`hiat-ie.yaml`): gien, pieton, cviet, societ, soviet, vien, miel + o/in/it/ie, -ietor/-ietoare, bier neither word-initial nor after z/s | hiatus | *igienă*, *pieton*, *sovietism*, *cvietism*, *vienez*, *mielită*, *poliomielită*, *așchietor*, *bărbierit*, *corăbierie* (not *miel*, *mielușor*, *zbiera*) |
+| ie în neologisme | ie | after L or P, in neologism stems and endings (`hiat-ie.yaml`): gien, pieton, cviet, societ, soviet, vien, miel + o/in/it/ie/en (not + oș), pielo (not pielos, pieloteie), chiet + is/iș/iz/iv/ud, inchiet, închiet, împieta, împietăr, trepied, tripied, bipied, pompier, bief, prezbiest, sfieț, supieu, zapcier, -ietor/-ietoare/-ietur-, bier neither word-initial nor after z/s | hiatus | *igienă*, *pieton*, *sovietism*, *cvietism*, *vienez*, *mielită*, *poliomielită*, *mielencefal*, *pielografie*, *cistopielografie*, *chietist*, *chietudine*, *inchieta*, *închietare*, *închiet*, *împieta*, *împietări*, *trepied*, *bipied*, *pompierism*, *bief*, *prezbiestezie*, *sfieț*, *supieu*, *zapcierie*, *așchietor*, *chietoare*, *apropietură*, *junghietură*, *bărbierit*, *corăbierie* (not *miel*, *mielușor*, *mieloșel*, *pielos*, *chietică*, *împietri*, *zbiera*) |
 | ie după labială sau palatală | ie | after L or P | diphthong | *fier*, *piept*, *pieptene* |
 | ie după altă consoană | ie | after another consonant | hiatus | *prieten*, *cartier* |
 | restul | anything else (ea, oa, ...) | anywhere | diphthong | *seară*, *soare* |
@@ -158,6 +158,7 @@ dexonline lists some lemmas without a paradigm: it has not classified them yet (
 |---|---|---|
 | -easă | *boiereasă* | *rachiareasă*: *rachiarese*, *rachiareasa*, *rachiaresei*, *rachiaresele*, *rachiareselor*, *rachiareaso*; *casiereasă*, *vistiereasă* |
 | -iare | *apreciare* | *subliniare*: *subliniarea* (*sublinieri*, *sublinierii*, ... are forms of *subliniere*); *plagiare*, *tăiare* |
+| -ieta | *impieta* | *închieta*: *închietez*, *închietează*, *închietând*, ...; *inchieta*, *împieta* (not the exceptions *cucuieta*, *proprieta*, *soțieta*, *voieta*) |
 
 The forms are spelled from their lemma like the forms that dexonline gives (see *Syllabification source*): those of a long infinitive in -iare in -iere (*subliniarea* → *sublinierē*, or *subliniarē*, see *Obsolete forms*), and those of an obsolete lemma as the forms of its current lemma (*rachiaresei* → *rachieresei*, or *rachiaresei*). They are known words, not flagged. A form that dexonline gives, of any lemma, is not generated (*sublinieri*, a form of *subliniere*), nor is the lemma itself, its headword already.
 

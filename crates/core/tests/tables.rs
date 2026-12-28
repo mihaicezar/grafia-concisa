@@ -199,16 +199,16 @@ const HOMOGRAPH_RECORDS: &[&[&str]] = &[
     &["ia", "lua", "lu-a", "S"], // verb: el ia
     &["ia", "ie", "", "S"],      // articulated ie (SYLLABIFICATIONS: i-e)
     &["ie", "ie", "", "S"],
-    &["iei", "ie", "", "S"],                   // genitive of ie (i-e), which alone would beat...
-    &["iei", "lua", "lu-a", "S", "V"],         // ...the verb (tu iei); SYLLABIFICATIONS decide
-    &["miază", "miază", "", "S"],              // SYLLABIFICATIONS: mia-ză, mi-a-ză
-    &["trepied", "trepied", "", "S"],          // rules alone: trepẹd...
-    &["trepied", "trepied", "tre-pi-ed", "S"], // ...dexonline: hiatus
-    &["liază", "liază", "li-a-ză", "S"],       // noun...
-    &["liază", "lia", "", "S", "V"],           // ...or verb: -ėză, both spellings count
-    &["piei", "piele", "", "P"],               // rules alone: pẹi...
-    &["piei", "pia", "pi-a", "S"],             // ...dexonline: piei, which alone would win; SYLLABIFICATIONS decide
-    &["vier", "vier", "", "S"],                // SYLLABIFICATIONS: vier, vi-er
+    &["iei", "ie", "", "S"],                    // genitive of ie (i-e), which alone would beat...
+    &["iei", "lua", "lu-a", "S", "V"],          // ...the verb (tu iei); SYLLABIFICATIONS decide
+    &["miază", "miază", "", "S"],               // SYLLABIFICATIONS: mia-ză, mi-a-ză
+    &["abietin", "abietin", "", "S"],           // rules alone: abẹtin...
+    &["abietin", "abietin", "a-bi-e-tin", "S"], // ...dexonline: hiatus
+    &["liază", "liază", "li-a-ză", "S"],        // noun...
+    &["liază", "lia", "", "S", "V"],            // ...or verb: -ėză, both spellings count
+    &["piei", "piele", "", "P"],                // rules alone: pẹi...
+    &["piei", "pia", "pi-a", "S"],              // ...dexonline: piei, which alone would win; SYLLABIFICATIONS decide
+    &["vier", "vier", "", "S"],                 // SYLLABIFICATIONS: vier, vi-er
     &["vierul", "vier", "", "S"],
     &["vieri", "vieri", "", "S"],               // a headword by rules alone (vi-eri)...
     &["vieri", "vier", "", "P"],                // ...loses to vier's plural, which gives both readings
@@ -229,7 +229,7 @@ const HOMOGRAPHS: &[(&str, &[&str])] = &[
     ("Ia", &["Ė", "Ia"]),
     ("iei", &["ẹi", "iei"]),       // SYLLABIFICATIONS: the verb lua (default), the genitive of ie
     ("miază", &["mėză", "miază"]), // noon (default), myiasis
-    ("trepied", &[]),              // a rules-only spelling is no alternative...
+    ("abietin", &[]),              // a rules-only spelling is no alternative...
     ("liază", &["liază", "liėză"]), // ...except one with -ėză/-ėscă
     ("piei", &["pẹi", "piei"]),    // SYLLABIFICATIONS: piei, pi-ei, whatever the lemmas
     ("vier", &["vẹr", "vier"]),    // the boar (default), păzitor de vie
@@ -717,6 +717,10 @@ const PARADIGM_RECORDS: &[&[&str]] = &[
     &["casiereasă", "casiereasă", "", "S", "", "D", "F", "I85.0"], // its forms: casiereasa, casieresei, ...
     &["pălăriereasa", "pălăriereasă", "", "S", "", "D", "F", "I13.0"], // a paradigm: no form generated
     &["subliniare", "subliniare", "", "S", "", "F", "I85.0"],      // like apreciare: subliniarea
+    &["impietez", "impieta", "im-pi-e-ta", "S", "V", "D", "", "I54.0"], // the model of -ieta
+    &["impietează", "impieta", "im-pi-e-ta", "S", "V", "D", "", "I56.0"],
+    &["închieta", "închieta", "", "S", "", "D", "F", "I85.0"], // like impieta: închietez, închietează
+    &["voieta", "voieta", "", "S", "", "D", "F", "I85.0"],     // an exception of -ieta: no forms
 ];
 // Records the build skips: a form or a lemma that is not one word
 const INVALID_RECORDS: &[&[&str]] = &[&["zzoare", "zz1", "", "S"], &["zzoa1re", "zzoare", "", "S"]];
@@ -963,6 +967,13 @@ const TEXTS: &[(&str, bool, &str, &[&str], bool)] = &[
         &["mobiliarea", "pălărieresei", "rachiarezz"],
         true,
     ), // none: an exception; a form the test DB doesn't give of a lemma with a paradigm; a stem alone
+    (
+        "închietez, închietează, voietez",
+        false,
+        "închietez, închietēză, voẹtez",
+        &["voietez"],
+        true,
+    ), // -ieta, like impieta: the forms of a hiatus; voieta, an exception, gets none
     ("mobiliare", false, "mobiliare", &[], true),    // rules::IARE_KEPT
     ("zzea", false, "zzē", &["zzea"], true),         // unknown: any digraph
     ("zzeez", true, "zzeez", &[], true),             // -ee only at the end

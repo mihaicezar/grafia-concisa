@@ -20,17 +20,54 @@
   exemple: [igienă, pieton, cvietism, societar, sovietism, sovietic, vienez]
   reper_dex: [igienă, pieton]
 
-# nu miel, mielușor
+# nu miel, mielușor, nici mieloșel, o variantă a lui mielușel
 - tipar: [miel]
-  post: [o, in, it, ie]
-  exemple: [mielom, demielinizare, mielită, poliomielită, amielie]
-  contraexemple: [miel, mielușor]
-  reper_dex: [mielită]
+  post: [o, in, it, ie, en]
+  non_post: [oș]
+  exemple: [mielom, demielinizare, mielită, poliomielită, amielie, mielencefal, amielencefal]
+  contraexemple: [miel, mielușor, mieloșel]
+  reper_dex: [mielită, mielencefal]
 
-# -ietor, -ietoare
-- tipar: [ietor, ietoar]
-  exemple: [așchietor, așchietoare]
-  reper_dex: [îmbietor]
+# pielografie, cistopielografie (gr. pyelos); nu pielos, pieloteie, din piele
+- tipar: [pielo]
+  non_post: [s$, su, ș, as, tei]
+  exemple: [pielografie, pielogramă, pieloplastie, cistopielografie, ureteropielografie]
+  contraexemple: [pielos, pielosul, pieloși, pieloasă, pieloteie, pieloteia]
+  reper_dex: [pielografie, pielonefrită]
+
+# chietism, chietist, chietiv, chietudine (fr. quiétisme, quiétude); nu chietică (chiftea + -ică)
+- tipar: [chiet]
+  post: [is, iș, iz, iv, ud]
+  exemple: [chietist, chietistă, chietiști, chietizm, chietiv, chietudine, închietudine]
+  contraexemple: [chietică]
+  reper_dex: [chietism, chietist, inchietudine]
+
+# inchieta, închieta (fr. inquiéter; MDA2: ~chi-e~); și închiet, închietoare, închietură,
+# variantele lui încheiat, încheietoare, încheietură
+- tipar: [inchiet, închiet]
+  exemple: [inchieta, inchietant, inchietare, închieta, închietare, închietări, închiet,
+            închietoare, închietură]
+
+# împieta, varianta lui impieta (fr. empiéter; DEX '09: -pi-e-), și împietări, pluralul lui
+# împietare; nu împietri, împietra
+- tipar: [împieta, împietăr]
+  exemple: [împieta, împietări]
+
+# trepied, tripied, bipied (fr. trépied, bipied); nu piedică, piedestal
+- tipar: [trepied, tripied, bipied]
+  exemple: [trepied, tripied, bipied]
+  reper_dex: [trepied]
+
+# câte un cuvânt, cu familia lui (DEX '98/'96: -pi-e-, bi-ef, -bi-es-, sfi-eț, -pi-eu, -ci-e-)
+- tipar: [pompier, bief, prezbiest, sfieț, supieu, zapcier]
+  exemple: [pompierism, pompierist, pompieriza, bief, prezbiestezie, sfieț, supieu, zapcierie]
+  reper_dex: [pompierism, bief, prezbiestezie, sfieț, supieu, zapcierie]
+
+# -ietor, -ietoare, -ietură, după consoană; și chietoare, varianta lui cheotoare; nu după vocală,
+# unde ie e diftong (tăietură)
+- tipar: [ietor, ietoar, ietur]
+  exemple: [așchietor, așchietoare, chietoare, apropietură, deochietură, junghietură]
+  reper_dex: [îmbietor, îmbietură, înjunghietură, junghietură, scâlcietură]
 
 # nu zbiera, nici biert
 - tipar: [bier]
