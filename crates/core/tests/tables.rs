@@ -7,14 +7,14 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 use std::sync::LazyLock;
 
-use grafia_concisa::build::{Record, Stats, Tables, build};
+use grafia_concisa::build::{self, Record, Stats, Tables, build};
 use grafia_concisa::rules::{
-    concise_by_rules, concise_ee, concise_from_reference, concise_from_syllables, iere_spelling, long_infinitive,
-    revert_text, syllabify,
+    Known, concise_by_rules, concise_ee, concise_from_reference, concise_from_syllables, iere_spelling,
+    long_infinitive, revert_text, syllabify,
 };
 use grafia_concisa::{DataFile, Dictionary, Options, RULES_HASH, convert, datafile, lookup, revert};
 
-use common::KNOWN;
+use common::known;
 
 // (syllabified, expected concise). Add a case = add a line.
 const WORDS: &[(&str, &str)] = &[
@@ -1100,7 +1100,7 @@ const REVERTS: &[(&str, &str, bool)] = &[
     ("]fẹr[", "]fier[", false), // unmatched: ordinary characters
 ];
 
-static DB: LazyLock<Tables> = LazyLock::new(|| build(records(), &HashSet::new()).0);
+static DB: LazyLock<Tables> = LazyLock::new(|| build(records(), &Known::default()).0);
 
 /// The records of the test DB.
 fn records() -> Vec<Record> {
@@ -1183,9 +1183,22 @@ fn derived() {
     f.assert();
 }
 
+/// The words of the prefix step: a name's forms and a syllabified headword are not among them.
+#[test]
+fn known_words() {
+    let set = |words: &[&str]| words.iter().map(|w| w.to_string()).collect::<HashSet<_>>();
+    let records = [
+        Record::new(&["Abordabilă", "abordabil", "", "S"]),
+        Record::new(&["Adami", "Adam", "", "P"]),
+        Record::new(&["soa-re"]),
+    ];
+    let known = build::known(set(&["abilitat"]), records);
+    assert_eq!((known.frequent, known.all), (set(&["abilitat"]), set(&["abordabilă"])));
+}
+
 #[test]
 fn syllabify_table() {
-    let known: HashSet<String> = KNOWN.iter().map(|x| x.to_string()).collect();
+    let known = known();
     let mut f = Failures::default();
     for (word, hyphenation, expected, source, pos) in SYLLABIFY {
         let (got, got_source) = syllabify(word, hyphenation, &known, *pos == "V");
@@ -1414,7 +1427,7 @@ fn segments() {
 fn build_stats() {
     let records = STATS_RECORDS.iter().map(|r| Record::new(r));
     let expected: Stats = STATS.iter().map(|(k, v)| (k.to_string(), *v)).collect();
-    assert_eq!(build(records, &HashSet::new()).1, expected);
+    assert_eq!(build(records, &Known::default()).1, expected);
 }
 
 #[test]

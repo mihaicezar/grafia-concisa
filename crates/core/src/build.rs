@@ -25,10 +25,10 @@ use indexmap::IndexMap;
 
 use crate::Dictionary;
 use crate::rules::{
-    AE_OE, CANDIDATE, EE_NOT_MASCULINE, EE_SPELLING, EURI, HIATUS_SUFFIX, IARE_KEPT, NAMES, OBSOLETE, OBSOLETE_LINES,
-    Origin, PARADIGMS, Pair, Row, Source, concise_ee, concise_from_reference, concise_from_syllables, dexonline_cuts,
-    ee_final, found, iere_spelling, is_vowel, long_infinitive, normalize, obsolete, revert_text, syllabifications,
-    syllabify_all, syllabify_traced,
+    AE_OE, CANDIDATE, EE_NOT_MASCULINE, EE_SPELLING, EURI, HIATUS_SUFFIX, IARE_KEPT, Known, NAMES, OBSOLETE,
+    OBSOLETE_LINES, Origin, PARADIGMS, Pair, Row, Source, concise_ee, concise_from_reference, concise_from_syllables,
+    dexonline_cuts, ee_final, found, iere_spelling, is_vowel, long_infinitive, normalize, obsolete, revert_text,
+    syllabifications, syllabify_all, syllabify_traced,
 };
 
 /// A record: its fields as read (see the module documentation).
@@ -125,7 +125,7 @@ pub fn iere_lemma(lemma: &str, hyphenation: &str, feminine: bool) -> Option<(Str
 /// The readings of a lemma, the default first: an obsolete lemma's own syllabification
 /// (`invechite.yaml: leme`), which gives its spelling on the switch, otherwise those of
 /// `syllabify_all`.
-pub fn readings(lemma: &str, hyphenation: &str, verb: bool, known: &HashSet<String>) -> Vec<(String, Source)> {
+pub fn readings(lemma: &str, hyphenation: &str, verb: bool, known: &Known) -> Vec<(String, Source)> {
     match obsolete(lemma) {
         Some((_, syllabified, _)) => vec![(syllabified.to_string(), Source::Manual)],
         None => syllabify_all(lemma, hyphenation, known, verb),
@@ -135,12 +135,7 @@ pub fn readings(lemma: &str, hyphenation: &str, verb: bool, known: &HashSet<Stri
 /// The first reading of a lemma, as `readings` gives it, and what decided each of its pairs of
 /// vowels: for an obsolete lemma, its line in `invechite.yaml`; otherwise as `syllabify_traced`
 /// says.
-pub fn reading_traced(
-    lemma: &str,
-    hyphenation: &str,
-    verb: bool,
-    known: &HashSet<String>,
-) -> (String, Source, Vec<Pair>) {
+pub fn reading_traced(lemma: &str, hyphenation: &str, verb: bool, known: &Known) -> (String, Source, Vec<Pair>) {
     let Some((place, syllabified, _)) = obsolete(lemma) else {
         return syllabify_traced(lemma, hyphenation, known, verb);
     };
@@ -377,7 +372,7 @@ struct Entry {
 
 /// Build the tables.
 ///
-/// `known`: all normalized dexonline word forms, for the rules' prefix check.
+/// `known`: the word forms that the rules' prefix step may find (see `known`).
 ///
 /// Only forms that can differ are stored (ie/ia/ea/oa/iăr, final -ee/-eea/-eei/-eele/
 /// -eelor/-euri/-eurile/-eurilor/-oae, the forms of the lemmas in rules::AE_OE, or the
@@ -435,7 +430,7 @@ struct Entry {
 /// its source when that is a name (a capitalized lemma, not in -oae), with the other form on
 /// the switch (Naẹ: Nae or naie), and otherwise to the character map's form (baẹ -> baie,
 /// Fōẹ -> foaie, zeẹi -> zeiei).
-pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>) -> (Tables, Stats) {
+pub fn build(records: impl IntoIterator<Item = Record>, known: &Known) -> (Tables, Stats) {
     let mut stats: Stats = [
         "read",
         "invalid",
@@ -860,6 +855,20 @@ pub fn build(records: impl IntoIterator<Item = Record>, known: &HashSet<String>)
     add(&mut stats, "ea_lemmas", count(tables.ea_lemmas.len()));
     add(&mut stats, "iesc_lemmas", count(tables.iesc_lemmas.len()));
     (tables, stats)
+}
+
+/// The words of the prefix step: the `frequent` ones, and those of `records`, every form of a
+/// common (lowercase) lemma.
+pub fn known(frequent: HashSet<String>, records: impl IntoIterator<Item = Record>) -> Known {
+    let common = |lemma: &str| lemma.trim_start().starts_with(char::is_lowercase);
+    let all = records
+        .into_iter()
+        .filter_map(|Record(fields)| match fields.as_slice() {
+            [form, lemma, _, _, ..] if common(lemma) => Some(clean(form)),
+            _ => None,
+        })
+        .collect();
+    Known { frequent, all }
 }
 
 /// True if the form and the lemma of a record are one word each: the build skips the other

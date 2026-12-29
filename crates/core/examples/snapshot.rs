@@ -1,7 +1,7 @@
 //! Write every table and conversion of the core on the full data, to diff two runs (see the snapshot-diff skill).
 //!
 //! Reads `DATA/records.tsv` (the records, in the format of `grafia-pipeline build --text`)
-//! and `DATA/known.txt` (the words the prefix rule may find), both written by
+//! and `DATA/known.txt` (the frequent words, for the prefix step), both written by
 //! `grafia-pipeline export`, and writes into OUT (`DATA/snapshot` by default):
 //!   - `references.tsv`: each distinct lemma, hyphenation and verb flag, with its
 //!     readings by `syllabify_all` (syllabified/source);
@@ -22,7 +22,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use grafia_concisa::build::{Record, build};
+use grafia_concisa::build::{Record, build, known};
 use grafia_concisa::rules::{concise_by_rules, convert_text, normalize, revert_segments, syllabify_all};
 use grafia_concisa::{Dictionary, Segment};
 
@@ -72,11 +72,12 @@ fn main() {
             Record::new(if parts.len() >= 4 { &parts } else { &parts[..1] })
         })
         .collect();
-    let known: HashSet<String> = fs::read_to_string(data.join("known.txt"))
+    let frequent: HashSet<String> = fs::read_to_string(data.join("known.txt"))
         .expect("read known.txt")
         .lines()
         .map(String::from)
         .collect();
+    let known = known(frequent, records.iter().cloned());
 
     let mut refs = BTreeSet::new();
     for Record(fields) in &records {

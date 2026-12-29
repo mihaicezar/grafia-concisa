@@ -1,5 +1,5 @@
 //! The optional -eẹ/aẹ/oẹ rule, the lemmas of unknown words, and their spelling by rules alone.
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use super::*;
 
@@ -91,7 +91,7 @@ pub fn concise_by_rules(word: &str, ee: bool, known: &HashMap<String, String>) -
     if let Some(reference) = iesc_lemma(word).and_then(|iesc| known.get(&iesc)) {
         return vec![concise_from_reference(word, reference, false)];
     }
-    let concise = concise_from_syllables(&syllabify(word, "", &HashSet::new(), false).0);
+    let concise = concise_from_syllables(&syllabify(word, "", &Known::default(), false).0);
     if ee && let Some(name) = name_lemma(word) {
         // the number matters only for a word in -ee
         return vec![concise_ee(word, &concise, name, false, false).unwrap_or(concise)];

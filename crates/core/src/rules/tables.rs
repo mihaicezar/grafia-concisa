@@ -15,6 +15,15 @@ use super::*;
 // them.
 include!(concat!(env!("OUT_DIR"), "/reguli_meta.rs"));
 
+/// The words that the prefix step may find after a prefix, normalized: dexonline's word forms.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Known {
+    /// The forms of common (lowercase), frequent lexemes (`known.txt`).
+    pub frequent: HashSet<String>,
+    /// The forms of every common lexeme (see `build::known`).
+    pub all: HashSet<String>,
+}
+
 /// A step of the fallback rules: where it applies (its patterns and contexts, or its prefixes),
 /// and whether it cuts the pair (a hiatus) or not (a diphthong). With a table, it applies only
 /// where an entry of the table applies too.
@@ -25,9 +34,11 @@ pub struct Step {
     /// The word starts with one of these, and the pair is the prefix's last vowel and the next
     /// letter.
     pub prefixe: &'static [&'static str],
-    /// With prefixes: the rest of the word is a known word of at least this many letters.
+    /// With prefixes: the rest of the word is a frequent word of at least this many letters...
     pub rest_cunoscut: usize,
-    /// Not when the word starts with one of these, followed by a known word.
+    /// ...or any common word, however rare, of at least this many; None: only a frequent one.
+    pub rest_rar: Option<usize>,
+    /// Not when the word starts with one of these, followed by a frequent word.
     pub non_prefixe: &'static [&'static str],
     /// Only in a verb infinitive.
     pub verb: bool,
@@ -38,17 +49,23 @@ pub struct Step {
 impl Step {
     /// True if the step applies to the pair of vowels before `b` (word[b-1], word[b]), its table
     /// aside. `known` and `verb` are as for `rule_cut`.
-    pub fn applies(&self, word: &[char], b: usize, known: &HashSet<String>, verb: bool) -> bool {
+    pub fn applies(&self, word: &[char], b: usize, known: &Known, verb: bool) -> bool {
         if self.verb && !verb {
             return false;
         }
         if !self.prefixe.is_empty() {
             return self.prefix(word, b).is_some()
-                && word.len() - b >= self.rest_cunoscut
-                && known.contains(&text(&word[b..]))
+                && self.rest(&word[b..], known)
                 && self.non_prefix(word, known).is_none();
         }
         self.when.tipar.is_empty() || self.when.applies(word, b)
+    }
+
+    /// True if `rest`, what follows a prefix, is a word that makes it one.
+    fn rest(&self, rest: &[char], known: &Known) -> bool {
+        let (word, letters) = (text(rest), rest.len());
+        letters >= self.rest_cunoscut && known.frequent.contains(&word)
+            || self.rest_rar.is_some_and(|n| letters >= n) && known.all.contains(&word)
     }
 
     /// The prefix that ends right before `b`, if the word starts with one: its index.
@@ -58,11 +75,11 @@ impl Step {
             .position(|p| p.chars().count() == b && holds(p, word, 0))
     }
 
-    /// The item of non_prefixe that the word starts with, followed by a known word: its index.
-    pub fn non_prefix(&self, word: &[char], known: &HashSet<String>) -> Option<usize> {
+    /// The item of non_prefixe that the word starts with, followed by a frequent word: its index.
+    pub fn non_prefix(&self, word: &[char], known: &Known) -> Option<usize> {
         self.non_prefixe.iter().position(|p| {
             let n = p.chars().count();
-            holds(p, word, 0) && known.contains(&text(&word[n.min(word.len())..]))
+            holds(p, word, 0) && known.frequent.contains(&text(&word[n.min(word.len())..]))
         })
     }
 }

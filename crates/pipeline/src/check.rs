@@ -15,7 +15,9 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use grafia_concisa::build::{Fields, Paradigms, Record, iere_lemma, valid};
-use grafia_concisa::rules::{Origin, PARADIGMS, Pair, Rule, STEPS, TABLES, dexonline_cuts, rule_pairs, step_name};
+use grafia_concisa::rules::{
+    Known, Origin, PARADIGMS, Pair, Rule, STEPS, TABLES, dexonline_cuts, rule_pairs, step_name,
+};
 use grafia_reguli::{LEME, Level, Message, PARADIGME, PASI, Paradigm, Rules, Value};
 
 use crate::report::{counted, result};
@@ -101,7 +103,7 @@ fn same(a: Rule, b: Rule) -> bool {
 
 /// The data checks of `rules`, which must be those the core was built with, on the lemmas of an
 /// export, its known words (for the prefix step) and the notes of DEX '98/'96 by headword.
-pub fn check(rules: &Rules, lemmas: &Lemmas, known: &HashSet<String>, notes: &HashMap<String, String>) -> Vec<Message> {
+pub fn check(rules: &Rules, lemmas: &Lemmas, known: &Known, notes: &HashMap<String, String>) -> Vec<Message> {
     if let Some(m) = built_with(rules) {
         return vec![m];
     }
@@ -109,7 +111,7 @@ pub fn check(rules: &Rules, lemmas: &Lemmas, known: &HashSet<String>, notes: &Ha
 }
 
 /// The data checks of `check`, on `rules` taken to be those the core was built with.
-fn checks(rules: &Rules, lemmas: &Lemmas, known: &HashSet<String>, notes: &HashMap<String, String>) -> Vec<Message> {
+fn checks(rules: &Rules, lemmas: &Lemmas, known: &Known, notes: &HashMap<String, String>) -> Vec<Message> {
     let mut messages = Vec::new();
     for t in TABLES {
         for (i, entry) in rules.tables[t.file].iter().enumerate() {
@@ -269,7 +271,7 @@ fn reper(
     file: &str,
     w: &Value,
     lemmas: &Lemmas,
-    known: &HashSet<String>,
+    known: &Known,
     notes: &HashMap<String, String>,
     messages: &mut Vec<Message>,
 ) {
@@ -296,7 +298,7 @@ pub fn backing(
     lemma: &str,
     rule: Rule,
     lemmas: &Lemmas,
-    known: &HashSet<String>,
+    known: &Known,
     notes: &HashMap<String, String>,
 ) -> Result<(Vec<String>, bool), Vec<String>> {
     let (subject, it) = match rule {
@@ -544,7 +546,7 @@ mod tests {
                 .map(|(w, n)| (w.to_string(), n.to_string()))
                 .collect();
             // an exception added to paradigme.yaml makes them other rules than the core's
-            let messages = checks(&rules, &lemmas(records), &HashSet::new(), &notes);
+            let messages = checks(&rules, &lemmas(records), &Known::default(), &notes);
             let got: Vec<String> = messages.iter().map(shown).collect();
             if got != case.expected {
                 failures.push(format!(
@@ -576,7 +578,7 @@ mod tests {
         for change in changes {
             let mut rules = rules();
             change(&mut rules);
-            let messages = check(&rules, &Lemmas::default(), &HashSet::new(), &HashMap::new());
+            let messages = check(&rules, &Lemmas::default(), &Known::default(), &HashMap::new());
             let got: Vec<String> = messages.iter().map(|m| m.to_string()).collect();
             assert_eq!(
                 got,

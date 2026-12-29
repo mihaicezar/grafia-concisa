@@ -331,7 +331,7 @@ fn clase(f: &mut File, map: &MarkedMappingNode) -> Vec<(Value, Vec<Value>)> {
 
 /// The keys of a step: the required ones, then the others.
 const STEP_REQUIRED: [&str; 2] = ["pas", "rezultat"];
-const STEP_OPTIONAL: [&str; 13] = [
+const STEP_OPTIONAL: [&str; 14] = [
     TIPAR,
     "ante",
     "non_ante",
@@ -339,6 +339,7 @@ const STEP_OPTIONAL: [&str; 13] = [
     "non_post",
     "prefixe",
     "rest_cunoscut",
+    "rest_rar",
     "non_prefixe",
     "doar",
     "tabel",
@@ -438,10 +439,11 @@ fn steps(f: &mut File, seq: &MarkedSequenceNode) -> Vec<Step> {
 /// name (an error already), its name is empty, so that the checks of the other steps still see it.
 fn step(f: &mut File, fields: &Fields, at: At) -> Step {
     let mut scalar = |k: &str| fields.get(k).and_then(|(key, node)| f.scalar(key, node));
-    let (pas, rezultat, rest, doar, tabel) = (
+    let (pas, rezultat, rest, rar, doar, tabel) = (
         scalar("pas"),
         scalar("rezultat"),
         scalar("rest_cunoscut"),
+        scalar("rest_rar"),
         scalar("doar"),
         scalar("tabel"),
     );
@@ -466,19 +468,16 @@ fn step(f: &mut File, fields: &Fields, at: At) -> Step {
         }
         None => false,
     };
-    let rest_cunoscut = match &rest {
-        Some(v) => match v.text.parse::<usize>() {
-            Ok(n) if n > 0 => n,
-            _ => {
-                f.error(
-                    v.at(),
-                    format!("„rest_cunoscut” e un număr de litere, nu „{}”.", v.text),
-                );
-                0
-            }
-        },
-        None => 0,
+    let mut letters = |key: &str, value: &Option<Value>| {
+        let v = value.as_ref()?;
+        let n = v.text.parse::<usize>().ok().filter(|n| *n > 0);
+        if n.is_none() {
+            f.error(v.at(), format!("„{key}” e un număr de litere, nu „{}”.", v.text));
+        }
+        n
     };
+    let rest_cunoscut = letters("rest_cunoscut", &rest).unwrap_or(0);
+    let rest_rar = letters("rest_rar", &rar);
     // the pair is after a prefix, or in a pattern, with its contexts around it
     if let Some(p) = key_at("prefixe") {
         if !entry.tipar.is_empty() || entry.contexts.iter().any(|c| !c.is_empty()) {
@@ -494,7 +493,7 @@ fn step(f: &mut File, fields: &Fields, at: At) -> Step {
             );
         }
     } else {
-        for k in ["rest_cunoscut", "non_prefixe"] {
+        for k in ["rest_cunoscut", "rest_rar", "non_prefixe"] {
             if let Some(at) = key_at(k) {
                 f.error(at, format!("„{k}” cere „prefixe”."));
             }
@@ -590,6 +589,7 @@ fn step(f: &mut File, fields: &Fields, at: At) -> Step {
         entry,
         prefixe,
         rest_cunoscut,
+        rest_rar,
         non_prefixe,
         verb,
         tabel,

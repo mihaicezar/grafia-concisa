@@ -11,17 +11,14 @@
 #![allow(clippy::disallowed_methods)] // reads reguli/ and GITHUB_ACTIONS: a test, not the core
 mod common;
 
-use std::collections::HashSet;
 use std::env;
 
+use common::known;
 use grafia_concisa::build::reading_traced;
-use grafia_concisa::rules::{Entry as CoreEntry, Origin, Pair, Rule, STEPS, TABLES, Table, rule_pairs, step_name};
+use grafia_concisa::rules::{
+    Entry as CoreEntry, Known, Origin, Pair, Rule, STEPS, TABLES, Table, rule_pairs, step_name,
+};
 use grafia_reguli::{CONTEXTS, Entry, Level, Message, PASI, Rules, Value, default_dir, load};
-
-/// The tests' known words, for the prefix step.
-fn known() -> HashSet<String> {
-    common::KNOWN.iter().map(|w| w.to_string()).collect()
-}
 
 /// The rules of reguli/: no loading error, or the core would not have been built.
 fn rules() -> Rules {
@@ -42,7 +39,7 @@ fn decider(rule: Rule) -> String {
 
 /// The rules checks of the steps and of the tables of `rules`, which must be those the core was
 /// built with. A step with a table has its examples in the table.
-fn check(rules: &Rules, known: &HashSet<String>) -> Vec<Message> {
+fn check(rules: &Rules, known: &Known) -> Vec<Message> {
     let mut messages = Vec::new();
     for t in TABLES {
         let entries = &rules.tables[t.file];
@@ -134,7 +131,7 @@ impl Subject {
     }
 
     /// True if it applies to the pair of vowels before `b`.
-    fn applies(self, word: &[char], b: usize, known: &HashSet<String>, verb: bool) -> bool {
+    fn applies(self, word: &[char], b: usize, known: &Known, verb: bool) -> bool {
         match self {
             Subject::Entry(t, i) => [word[b - 1], word[b]] == t.pair && t.entries[i].applies(word, b),
             Subject::Step(i) => STEPS[i].applies(word, b, known, verb),
@@ -168,7 +165,7 @@ fn check_rule(
     entry: &Entry,
     prefixe: &[Value],
     non_prefixe: &[Value],
-    known: &HashSet<String>,
+    known: &Known,
     messages: &mut Vec<Message>,
 ) {
     let mut error = |v: (usize, usize), text: String| {

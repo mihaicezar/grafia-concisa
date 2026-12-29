@@ -113,9 +113,9 @@ pub fn dexonline_cuts(word: &[char], hyphenation: &str) -> Option<(HashSet<usize
 /// entry of the table applies too, otherwise the next step is tried. The last step applies to
 /// every pair (a loading check of `pasi.yaml`).
 ///
-/// `known`: normalized words that count as found (for the prefix step).
+/// `known`: the words that count as found after a prefix (for the prefix step).
 /// `verb`: the word is a verb infinitive (for the step of the -ii verbs).
-pub(super) fn rule_cut(word: &[char], b: usize, known: &HashSet<String>, verb: bool) -> (bool, Rule) {
+pub(super) fn rule_cut(word: &[char], b: usize, known: &Known, verb: bool) -> (bool, Rule) {
     for (i, step) in STEPS.iter().enumerate() {
         if !step.applies(word, b, known, verb) {
             continue;
@@ -134,7 +134,7 @@ pub(super) fn rule_cut(word: &[char], b: usize, known: &HashSet<String>, verb: b
 
 /// The pairs of vowels of `word` (normalized), each decided by the fallback rules alone: with no
 /// explicit or dexonline syllabification. `known` and `verb` are as for `syllabify`.
-pub fn rule_pairs(word: &str, known: &HashSet<String>, verb: bool) -> Vec<Pair> {
+pub fn rule_pairs(word: &str, known: &Known, verb: bool) -> Vec<Pair> {
     let w = chars(word);
     (1..w.len())
         .filter(|&b| is_vowel(w[b - 1]) && is_vowel(w[b]))
@@ -157,18 +157,13 @@ pub fn rule_pairs(word: &str, known: &HashSet<String>, verb: bool) -> Vec<Pair> 
 /// between two vowels are placed, by the fallback rules; those are the only
 /// cuts grafia concisă uses. `known` holds the words the prefix rule may
 /// find; `verb` marks a verb infinitive. Input normalized.
-pub fn syllabify(word: &str, hyphenation: &str, known: &HashSet<String>, verb: bool) -> (String, Source) {
+pub fn syllabify(word: &str, hyphenation: &str, known: &Known, verb: bool) -> (String, Source) {
     let (syllabified, source, _) = syllabify_traced(word, hyphenation, known, verb);
     (syllabified, source)
 }
 
 /// `syllabify`, and what decided each pair of vowels of the word, in order.
-pub fn syllabify_traced(
-    word: &str,
-    hyphenation: &str,
-    known: &HashSet<String>,
-    verb: bool,
-) -> (String, Source, Vec<Pair>) {
+pub fn syllabify_traced(word: &str, hyphenation: &str, known: &Known, verb: bool) -> (String, Source, Vec<Pair>) {
     let w = chars(word);
     let vowels = |b: usize| is_vowel(w[b - 1]) && is_vowel(w[b]);
     if let Some(i) = SYLLABIFICATIONS.iter().position(|(x, _)| *x == word) {
@@ -229,7 +224,7 @@ pub fn syllabify_traced(
 }
 
 /// Every reading of `word`: all SYLLABIFICATIONS entries, else syllabify's one.
-pub fn syllabify_all(word: &str, hyphenation: &str, known: &HashSet<String>, verb: bool) -> Vec<(String, Source)> {
+pub fn syllabify_all(word: &str, hyphenation: &str, known: &Known, verb: bool) -> Vec<(String, Source)> {
     match syllabifications(word) {
         Some(readings) => readings.iter().map(|s| (s.to_string(), Source::Manual)).collect(),
         None => vec![syllabify(word, hyphenation, known, verb)],

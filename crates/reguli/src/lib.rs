@@ -205,7 +205,8 @@ pub struct Entry {
 
 /// A step of `pasi.yaml`: where it starts (its first key), its name, its patterns, contexts and
 /// words (as an entry of a table has them), its prefixes, and what decides it. A key it doesn't
-/// have is an empty list, 0 (`rest_cunoscut`), false (`doar: verb`) or None (`tabel`).
+/// have is an empty list, 0 (`rest_cunoscut`), false (`doar: verb`) or None (`rest_rar`,
+/// `tabel`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Step {
     /// Its name, for the trace and the messages.
@@ -215,9 +216,11 @@ pub struct Step {
     /// The word starts with one of these, and the pair is the prefix's last vowel and the next
     /// letter.
     pub prefixe: Vec<Value>,
-    /// With `prefixe`: the rest of the word is a known word of at least this many letters.
+    /// With `prefixe`: the rest of the word is a frequent word of at least this many letters...
     pub rest_cunoscut: usize,
-    /// Not when the word starts with one of these, followed by a known word.
+    /// ...or a rare one of at least this many.
+    pub rest_rar: Option<usize>,
+    /// Not when the word starts with one of these, followed by a frequent word.
     pub non_prefixe: Vec<Value>,
     /// `doar: verb`: only in a verb infinitive.
     pub verb: bool,

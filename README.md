@@ -137,7 +137,7 @@ What the export holds, from dexonline's tables:
 
 How these are turned into spellings is in the spec. The records are read in a fixed order (by lexeme, then form id), since the first record wins a tie, so the same data always gives the same file, byte for byte.
 
-`records.tsv` holds one record per line (`grafia-pipeline build --help` gives the format), `known.txt` the words the prefix rule checks against, `date.txt` the date, and `dex-pronuntie.tsv` the pronunciation notes of DEX '98 and DEX '96 (below), for the report of the rules, the explanation of a word and the data checks of the rule files, which require them. The first three are also the input of `crates/core/examples/snapshot.rs`, which writes every table and the conversions of every form, to compare two versions of the rules or of the data (see `cargo xtask diff`, below).
+`records.tsv` holds one record per line (`grafia-pipeline build --help` gives the format), `known.txt` the frequent words that the prefix rule checks against, beside the rarer ones of the records, `date.txt` the date, and `dex-pronuntie.tsv` the pronunciation notes of DEX '98 and DEX '96 (below), for the report of the rules, the explanation of a word and the data checks of the rule files, which require them. The first three are also the input of `crates/core/examples/snapshot.rs`, which writes every table and the conversions of every form, to compare two versions of the rules or of the data (see `cargo xtask diff`, below).
 
 ### Rule changes
 
@@ -212,7 +212,7 @@ gh release create dexonline-<date> data/dexonline-<date>.tar.gz --title "dexonli
 
 The asset is the archive, `data/dexonline-<date>.tar.gz`, not the folder `data/dexonline-<date>/` beside it, which `cargo xtask data` unpacks it into. Or on GitHub: *Releases* → *Draft a new release*, with a new tag `dexonline-<date>`, the archive as its asset, and the notes of `data/dexonline-<date>.md`:
 
-> The records of [dexonline](https://dexonline.ro)'s database, data of <date>, as `grafia-pipeline export` writes them: `records.tsv` (the inflected forms), `known.txt` (the words the prefix rule checks against), `date.txt` (the date of the data) and `dex-pronuntie.tsv` (the pronunciation notes of DEX '98 and DEX '96, for the report of the rules). `cargo xtask data` builds `grafia.dat` from them.
+> The records of [dexonline](https://dexonline.ro)'s database, data of <date>, as `grafia-pipeline export` writes them: `records.tsv` (the inflected forms), `known.txt` (the frequent words, for the prefix rule), `date.txt` (the date of the data) and `dex-pronuntie.tsv` (the pronunciation notes of DEX '98 and DEX '96, for the report of the rules). `cargo xtask data` builds `grafia.dat` from them.
 >
 > The data is dexonline's (© 2004-<year> dexonline, https://dexonline.ro), under the GNU General Public License, version 2 or later.
 

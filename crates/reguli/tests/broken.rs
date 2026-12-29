@@ -204,13 +204,15 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     // a step without its name still counts for the checks of the others: its table, the last step
     ("pasi.yaml", concat!("- {tipar: [ea], tabel: hiat-ea.yaml, rezultat: hiat}\n", "- {pas: oa, tipar: [oa], tabel: hiat-oa.yaml, rezultat: hiat}\n- {pas: ia, tipar: [ia], tabel: diftong-ia.yaml, rezultat: diftong}\n- {pas: ie, tipar: [ie], tabel: hiat-ie.yaml, rezultat: hiat}", "\n- {rezultat: diftong, exemple: [soare]}"), &["reguli/pasi.yaml:1:4: eroare: lipsește cheia „pas”.", "reguli/pasi.yaml:5:4: eroare: lipsește cheia „pas”."]),
     ("pasi.yaml", "pas: restul", &["reguli/pasi.yaml:1:4: eroare: fișierul e o listă de intrări, fiecare începând cu „- ”."]),
-    ("pasi.yaml", concat!(tables!(), "- restul", last!()), &["reguli/pasi.yaml:5:3: eroare: un pas are cheile pas, rezultat, tipar, ante, non_ante, post, non_post, prefixe, rest_cunoscut, non_prefixe, doar, tabel, exemple, contraexemple și reper_dex."]),
+    ("pasi.yaml", concat!(tables!(), "- restul", last!()), &["reguli/pasi.yaml:5:3: eroare: un pas are cheile pas, rezultat, tipar, ante, non_ante, post, non_post, prefixe, rest_cunoscut, rest_rar, non_prefixe, doar, tabel, exemple, contraexemple și reper_dex."]),
     ("pasi.yaml", concat!(tables!(), "- {tipar: [ee], exemple: [idee]}", last!()), &["reguli/pasi.yaml:5:4: eroare: lipsește cheia „pas”.", "reguli/pasi.yaml:5:4: eroare: lipsește cheia „rezultat”."]),
-    ("pasi.yaml", concat!(tables!(), "- {pas: e-e, tipar: [ee], rezultat: [hiat], exemple: [idee], tabelul: x}", last!()), &["reguli/pasi.yaml:5:27: eroare: „rezultat” are un singur cuvânt, nu o listă.", "reguli/pasi.yaml:5:62: eroare: „tabelul” nu e o cheie cunoscută aici; cheile sunt pas, rezultat, tipar, ante, non_ante, post, non_post, prefixe, rest_cunoscut, non_prefixe, doar, tabel, exemple, contraexemple și reper_dex."]),
+    ("pasi.yaml", concat!(tables!(), "- {pas: e-e, tipar: [ee], rezultat: [hiat], exemple: [idee], tabelul: x}", last!()), &["reguli/pasi.yaml:5:27: eroare: „rezultat” are un singur cuvânt, nu o listă.", "reguli/pasi.yaml:5:62: eroare: „tabelul” nu e o cheie cunoscută aici; cheile sunt pas, rezultat, tipar, ante, non_ante, post, non_post, prefixe, rest_cunoscut, rest_rar, non_prefixe, doar, tabel, exemple, contraexemple și reper_dex."]),
     // the values of rezultat, doar and rest_cunoscut
     ("pasi.yaml", concat!(tables!(), "- {pas: e-e, tipar: [ee], rezultat: hiatus, exemple: [idee]}", last!()), &["reguli/pasi.yaml:5:37: eroare: „rezultat” e hiat sau diftong, nu „hiatus”."]),
     ("pasi.yaml", concat!(tables!(), "- {pas: ii, tipar: [ii$], doar: verbe, rezultat: hiat, exemple: [sfii], contraexemple: [copii]}", last!()), &["reguli/pasi.yaml:5:33: eroare: „doar” e verb, nu „verbe”."]),
     ("pasi.yaml", concat!(tables!(), "- {pas: p, prefixe: [re], rest_cunoscut: patru, rezultat: hiat, exemple: [reabilitat], contraexemple: [neam]}\n- {pas: q, prefixe: [ne], rest_cunoscut: 0, rezultat: hiat, exemple: [neabonat], contraexemple: [neam]}", last!()), &["reguli/pasi.yaml:5:42: eroare: „rest_cunoscut” e un număr de litere, nu „patru”.", "reguli/pasi.yaml:6:42: eroare: „rest_cunoscut” e un număr de litere, nu „0”."]),
+    ("pasi.yaml", concat!(tables!(), "- {pas: p, prefixe: [re], rest_cunoscut: 4, rest_rar: 6+, rezultat: hiat, exemple: [reabilitat], contraexemple: [neam]}", last!()), &["reguli/pasi.yaml:5:55: eroare: „rest_rar” e un număr de litere, nu „6+”."]),
+    ("pasi.yaml", concat!(tables!(), "- {pas: e-e, tipar: [ee], rest_rar: 6, rezultat: hiat, exemple: [idee]}", last!()), &["reguli/pasi.yaml:5:27: eroare: „rest_rar” cere „prefixe”."]),
     // what a key asks of the others
     ("pasi.yaml", concat!(tables!(), "- {pas: p, prefixe: [re], rezultat: hiat, exemple: [reabilitat]}", last!()), &["reguli/pasi.yaml:5:12: eroare: lipsește cheia „rest_cunoscut”: după prefix urmează un cuvânt cunoscut."]),
     ("pasi.yaml", concat!(tables!(), "- {pas: p, prefixe: [re], rest_cunoscut: 4, tipar: [ea], post: [l], rezultat: hiat, exemple: [reabilitat], contraexemple: [neam]}", last!()), &["reguli/pasi.yaml:5:12: eroare: un pas cu prefixe nu are tipar, ante, non_ante, post sau non_post: perechea e ultima vocală a prefixului și litera de după el."]),
@@ -547,7 +549,7 @@ fn rust_code() {
         (
             "pasi.yaml",
             "- {pas: e-e, tipar: [ee], rezultat: hiat, exemple: [idee], reper_dex: [idee]}
-- {pas: prefix, prefixe: [re, co], rest_cunoscut: 4, non_prefixe: [prea], rezultat: hiat, exemple: [reabilitat], contraexemple: [preacurat]}
+- {pas: prefix, prefixe: [re, co], rest_cunoscut: 4, rest_rar: 6, non_prefixe: [prea], rezultat: hiat, exemple: [reabilitat], contraexemple: [preacurat]}
 - {pas: ea, tipar: [ea], tabel: hiat-ea.yaml, rezultat: hiat}
 - {pas: oa, tipar: [oa], tabel: hiat-oa.yaml, rezultat: hiat}
 - {pas: ii, tipar: [ii$], ante: [C], doar: verb, rezultat: hiat, exemple: [sfii], contraexemple: [copii]}
@@ -599,15 +601,15 @@ pub const CLASSES: &[(char, &[&str])] = &[
     ('P', &["c", "ch"]),
 ];
 pub static STEPS: [Step; 9] = [
-    Step { when: Entry { tipar: &["ee"], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, non_prefixe: &[], verb: false, tabel: None, cut: true },
-    Step { when: Entry { tipar: &[], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &["re", "co"], rest_cunoscut: 4, non_prefixe: &["prea"], verb: false, tabel: None, cut: true },
-    Step { when: Entry { tipar: &["ea"], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, non_prefixe: &[], verb: false, tabel: Some(&EA_HIATUS), cut: true },
-    Step { when: Entry { tipar: &["oa"], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, non_prefixe: &[], verb: false, tabel: Some(&OA_HIATUS), cut: true },
-    Step { when: Entry { tipar: &["ii$"], ante: &["C"], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, non_prefixe: &[], verb: true, tabel: None, cut: true },
-    Step { when: Entry { tipar: &["ia"], ante: &["C"], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, non_prefixe: &[], verb: false, tabel: Some(&IA_DIPHTHONG), cut: false },
-    Step { when: Entry { tipar: &["ier"], ante: &["L", "P"], non_ante: &["^C"], post: &["$"], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, non_prefixe: &[], verb: false, tabel: None, cut: true },
-    Step { when: Entry { tipar: &["ie"], ante: &["L", "P"], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, non_prefixe: &[], verb: false, tabel: Some(&IE_HIATUS), cut: true },
-    Step { when: Entry { tipar: &[], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, non_prefixe: &[], verb: false, tabel: None, cut: false },
+    Step { when: Entry { tipar: &["ee"], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: false, tabel: None, cut: true },
+    Step { when: Entry { tipar: &[], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &["re", "co"], rest_cunoscut: 4, rest_rar: Some(6), non_prefixe: &["prea"], verb: false, tabel: None, cut: true },
+    Step { when: Entry { tipar: &["ea"], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: false, tabel: Some(&EA_HIATUS), cut: true },
+    Step { when: Entry { tipar: &["oa"], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: false, tabel: Some(&OA_HIATUS), cut: true },
+    Step { when: Entry { tipar: &["ii$"], ante: &["C"], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: true, tabel: None, cut: true },
+    Step { when: Entry { tipar: &["ia"], ante: &["C"], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: false, tabel: Some(&IA_DIPHTHONG), cut: false },
+    Step { when: Entry { tipar: &["ier"], ante: &["L", "P"], non_ante: &["^C"], post: &["$"], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: false, tabel: None, cut: true },
+    Step { when: Entry { tipar: &["ie"], ante: &["L", "P"], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: false, tabel: Some(&IE_HIATUS), cut: true },
+    Step { when: Entry { tipar: &[], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: false, tabel: None, cut: false },
 ];
 "#;
     let expected_meta = r#"// Generated by grafia-reguli from reguli/ (crates/core/codegen.rs): the lines of the rules, not in RULES_HASH.
