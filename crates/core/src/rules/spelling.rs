@@ -32,7 +32,7 @@ pub fn concise_from_reference(form: &str, reference: &str, verb: bool) -> String
     let (f, lemma) = (&derived.form, &derived.lemma);
 
     let mut out = Vec::with_capacity(f.len() + 1);
-    let mut i = 0;
+    let mut i = usize::from(derived.elided);
     for group in groups(&derived, verb) {
         match group {
             Group::Pair { at, cut: true, .. } => out.extend(&f[i..at + 1]),
@@ -53,7 +53,7 @@ pub fn concise_from_reference(form: &str, reference: &str, verb: bool) -> String
         };
     }
     out.extend(&f[i..]);
-    let lemma = text(lemma);
+    let (form, lemma) = (text(f), text(lemma));
     if reference.ends_with("i-a") && form == lemma.clone() + "ză" {
         return drop_last(&out, 3) + "ėză";
     }
@@ -86,7 +86,11 @@ pub enum Derivation {
 /// A form, and the lemma it is derived from: the lemma's letters and cuts, and the length of the
 /// prefix they share.
 pub struct Derived {
+    /// with the lemma's initial î, even when the form is written without it (`elided`)
     pub form: Vec<char>,
+    /// the form is written without the lemma's initial î, which changes no cut: nchiria is cut
+    /// like închiria
+    elided: bool,
     pub lemma: Vec<char>,
     cuts: HashSet<usize>,
     shared: usize,
@@ -96,7 +100,8 @@ impl Derived {
     /// `form` and its syllabified lemma, `reference`. Both normalized.
     pub fn new(form: &str, reference: &str) -> Derived {
         let lemma: Vec<char> = reference.chars().filter(|&c| c != '-').collect();
-        let form = chars(form);
+        let elided = lemma.first() == Some(&'î') && !form.starts_with('î');
+        let form: Vec<char> = elided.then_some('î').into_iter().chain(form.chars()).collect();
         let parts: Vec<&str> = reference.split('-').collect();
         let (mut cuts, mut k) = (HashSet::new(), 0);
         for part in &parts[..parts.len() - 1] {
@@ -109,6 +114,7 @@ impl Derived {
         }
         Derived {
             form,
+            elided,
             lemma,
             cuts,
             shared,

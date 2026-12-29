@@ -101,6 +101,12 @@ const DERIVED: &[(&str, &str, &str, &str)] = &[
     ("agiească", "agi-esc", "agiėscă", ""),
     ("pușchieaua", "puș-chi-e", "pușchiėua", ""),
     ("zbieară", "zbie-ra", "zbiėră", "V"),
+    ("nchiria", "în-chi-ri-a", "nchiria", "V"), // without the initial î: cut like închiria
+    ("nchiriază", "în-chi-ri-a", "nchiriėză", "V"),
+    ("nviez", "în-vi-a", "nviez", "V"),
+    ("mbietură", "îm-bi-e-tu-ră", "mbietură", ""),
+    ("nmiască", "în-mi-i", "nmiėscă", "V"),
+    ("ncuia", "în-cu-ia", "ncuė", "V"),
 ];
 
 // -ee rule: (form, lemma syllabified, number, expected with switch)

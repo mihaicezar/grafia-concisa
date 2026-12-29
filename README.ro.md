@@ -46,8 +46,8 @@ Despărțirea unei leme este cea explicită a lui Cezar, dacă există (`silabis
 | -iare care nu e infinitiv lung | ia | -iare final după L sau P, într-un cuvânt care nu e infinitiv lung (vezi mai jos) | diftong | *fiare* (ca *fiere*), *ghiare* (ca *ghiară*) |
 | tulpini native cu ia | ia | după o consoană, în rădăcini native (`diftong-ia.yaml`) | diftong | *chiar*, *piatră*, *biată*, *viață*, *amiază*, *ghiață*, *ghiarele*, *maghiar*, *Caragiale*, *chiajna*, *obială* (nu *liturghiar*, *eleghiacesc*, *schiagramă*, *Gorghias*, *Miaulis*, *microbial*) |
 | ia după consoană | ia | în interior, după consoană (terminațiile -ia\*) | hiat | *apropiat*, *pian*, *social*, *specializat*, *glaciar*, *variare* |
-| -iere nativ | ie | *miere*, *înmiere*, *fiere*, *piere* și formele lor în -ierea, -ieri, -ierii, -ierile, -ierilor | diftong | *miere*, *mierea*, *înmiere*, *fiere*, *pieri* |
-| -iere, infinitive lungi | ie | -iere, -ierea, -ieri, -ierii, -ierile, -ierilor final după L sau P (infinitive lungi; după o vocală e diftong, vezi mai sus: *tăiere*) | hiat | *copiere*, *apreciere*, *veghiere*, *învierea*, *aprecierilor* |
+| -iere nativ | ie | *miere*, *fiere*, *piere* și formele lor în -ierea, -ieri, -ierii, -ierile, -ierilor | diftong | *miere*, *mierea*, *fiere*, *pieri* |
+| -iere, infinitive lungi | ie | -iere, -ierea, -ieri, -ierii, -ierile, -ierilor final după L sau P (infinitive lungi; după o vocală e diftong, vezi mai sus: *tăiere*) | hiat | *copiere*, *apreciere*, *veghiere*, *înmiere*, *învierea*, *aprecierilor* |
 | -ier, -ieră, -iereasă | ie | -ier, -ieră, -iereasă final și formele lui -iereasă, după L sau P, într-un cuvânt de mai mult de o silabă | hiat | *bărbier*, *plumier*, *banchier*, *genunchier*, *legumieră*, *rachiereasă*, *pompiereasă* (nu *fier*, *zbier*) |
 | -iesc | ie | -iesc final (adjective) după L sau P | hiat | *fiesc*, *zapciesc*, *surugiesc* |
 | ie în neologisme | ie | după L sau P, în rădăcini și terminații neologice (`hiat-ie.yaml`): gien, pieton, cviet, societ, soviet, vien, miel + o/in/it/ie/en (nu + oș), pielo (nu pielos, pieloteie), chiet + is/iș/iz/iv/ud, inchiet, închiet, împieta, împietăr, trepied, tripied, bipied, pompier, bief, prezbiest, sfieț, supieu, zapcier, -ietor/-ietoare/-ietur-, bier care nu e nici la început de cuvânt, nici după z/s | hiat | *igienă*, *pieton*, *sovietism*, *cvietism*, *vienez*, *mielită*, *poliomielită*, *mielencefal*, *pielografie*, *cistopielografie*, *chietist*, *chietudine*, *inchieta*, *închietare*, *închiet*, *împieta*, *împietări*, *trepied*, *bipied*, *pompierism*, *bief*, *prezbiestezie*, *sfieț*, *supieu*, *zapcierie*, *așchietor*, *chietoare*, *apropietură*, *junghietură*, *bărbierit*, *corăbierie* (nu *miel*, *mielușor*, *mieloșel*, *pielos*, *chietică*, *împietri*, *zbiera*) |
@@ -61,6 +61,8 @@ Când mai multe înregistrări dau aceeași formă, grafia implicită se alege d
 3. Un cuvânt-titlu bate o formă dedusă.
 4. O despărțire explicită bate dexonline, iar o lemă despărțită complet de dexonline bate una despărțită parțial.
 5. Altfel câștigă prima înregistrare: a lexemului adăugat primul în dexonline, apoi a formei lui adăugate prima (după id-urile lor).
+
+O formă pe care dexonline o dă fără î-ul inițial al lemei se scrie ca forma cu î, pentru că î nu schimbă nicio tăietură: *nchiria* neschimbat (← *în-chi-ri-a*), ca *închiria*; *ncuia* → *ncuė*, ca *încuia* → *încuė*; *nchiriază* → *nchiriėză*; *njunghiare* → *njunghiere*.
 
 Tăieturile se deduc din lemă pe rând, pentru fiecare pereche de vocale:
 
