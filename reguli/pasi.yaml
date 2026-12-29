@@ -128,10 +128,10 @@
   reper_dex: [absidial, acraniat]
 
 - pas: -iere nativ
-  tipar: [^mier, ^înmier, ^fier, ^pier]
+  tipar: [^mier, ^fier, ^pier]
   post: [e$, ea$, i$, ii$, ile$, ilor$]
   rezultat: diftong
-  exemple: [miere, mierea, mierii, mierile, mierilor, înmiere, fiere, pieri]
+  exemple: [miere, mierea, mierii, mierile, mierilor, fiere, pieri]
   reper_dex: [fiere]
 
 - pas: -iere, infinitive lungi
@@ -139,7 +139,7 @@
   ante: [L, P]
   post: [e$, ea$, i$, ii$, ile$, ilor$]
   rezultat: hiat
-  exemple: [copiere, xerocopiere, apreciere, veghiere, învierea, schierea, copieri, copierii,
+  exemple: [copiere, xerocopiere, apreciere, veghiere, înmiere, învierea, schierea, copieri, copierii,
             copierile, copierilor, aprecierilor]
   reper_dex: [înviere, junghiere]
 

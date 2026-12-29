@@ -44,8 +44,8 @@ A lemma's syllabification is Cezar's explicit one when listed (`silabisiri.yaml`
 | -iare care nu e infinitiv lung | ia | final -iare after L or P, in a word that is no long infinitive (see below) | diphthong | *fiare* (like *fiere*), *ghiare* (like *ghiară*) |
 | tulpini native cu ia | ia | after a consonant, in native stems (`diftong-ia.yaml`) | diphthong | *chiar*, *piatră*, *biată*, *viață*, *amiază*, *ghiață*, *ghiarele*, *maghiar*, *Caragiale*, *chiajna*, *obială* (not *liturghiar*, *eleghiacesc*, *schiagramă*, *Gorghias*, *Miaulis*, *microbial*) |
 | ia după consoană | ia | medial, after a consonant (the -ia\* endings) | hiatus | *apropiat*, *pian*, *social*, *specializat*, *glaciar*, *variare* |
-| -iere nativ | ie | *miere*, *înmiere*, *fiere*, *piere*, and their forms in -ierea, -ieri, -ierii, -ierile, -ierilor | diphthong | *miere*, *mierea*, *înmiere*, *fiere*, *pieri* |
-| -iere, infinitive lungi | ie | final -iere, -ierea, -ieri, -ierii, -ierile, -ierilor after L or P (long infinitives; after a vowel it is a diphthong, see above: *tăiere*) | hiatus | *copiere*, *apreciere*, *veghiere*, *învierea*, *aprecierilor* |
+| -iere nativ | ie | *miere*, *fiere*, *piere*, and their forms in -ierea, -ieri, -ierii, -ierile, -ierilor | diphthong | *miere*, *mierea*, *fiere*, *pieri* |
+| -iere, infinitive lungi | ie | final -iere, -ierea, -ieri, -ierii, -ierile, -ierilor after L or P (long infinitives; after a vowel it is a diphthong, see above: *tăiere*) | hiatus | *copiere*, *apreciere*, *veghiere*, *înmiere*, *învierea*, *aprecierilor* |
 | -ier, -ieră, -iereasă | ie | final -ier, -ieră, -iereasă and the forms of -iereasă, after L or P, in a word of more than one syllable | hiatus | *bărbier*, *plumier*, *banchier*, *genunchier*, *legumieră*, *rachiereasă*, *pompiereasă* (not *fier*, *zbier*) |
 | -iesc | ie | final -iesc (adjectives) after L or P | hiatus | *fiesc*, *zapciesc*, *surugiesc* |
 | ie în neologisme | ie | after L or P, in neologism stems and endings (`hiat-ie.yaml`): gien, pieton, cviet, societ, soviet, vien, miel + o/in/it/ie/en (not + oș), pielo (not pielos, pieloteie), chiet + is/iș/iz/iv/ud, inchiet, închiet, împieta, împietăr, trepied, tripied, bipied, pompier, bief, prezbiest, sfieț, supieu, zapcier, -ietor/-ietoare/-ietur-, bier neither word-initial nor after z/s | hiatus | *igienă*, *pieton*, *sovietism*, *cvietism*, *vienez*, *mielită*, *poliomielită*, *mielencefal*, *pielografie*, *cistopielografie*, *chietist*, *chietudine*, *inchieta*, *închietare*, *închiet*, *împieta*, *împietări*, *trepied*, *bipied*, *pompierism*, *bief*, *prezbiestezie*, *sfieț*, *supieu*, *zapcierie*, *așchietor*, *chietoare*, *apropietură*, *junghietură*, *bărbierit*, *corăbierie* (not *miel*, *mielușor*, *mieloșel*, *pielos*, *chietică*, *împietri*, *zbiera*) |
@@ -59,6 +59,8 @@ When several records produce the same form, the default spelling is chosen by pr
 3. A headword beats a derived form.
 4. An explicit syllabification beats dexonline, and a lemma syllabified completely by dexonline beats a partial one.
 5. Otherwise the first record wins: that of the lexeme added to dexonline first, then of its form added first (by their ids).
+
+A form that dexonline gives without the initial î of its lemma is spelled like the form with it, since the î changes no cut: *nchiria* unchanged (← *în-chi-ri-a*), like *închiria*; *ncuia* → *ncuė*, like *încuia* → *încuė*; *nchiriază* → *nchiriėză*; *njunghiare* → *njunghiere*.
 
 Cuts are derived from the lemma one vowel pair at a time:
 
