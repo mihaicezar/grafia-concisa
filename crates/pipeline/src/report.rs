@@ -12,8 +12,8 @@ use crate::check::{backing, lemmas};
 
 use grafia_concisa::build::{Record, reading_traced, ro_order};
 use grafia_concisa::rules::{
-    DIGRAPHS, Origin, Pair, Rule, STEPS, SYLLABIFICATION_LINES, SYLLABIFICATIONS, Table, dexonline_cuts, rule_pairs,
-    step_name,
+    DIGRAPHS, Known, Origin, Pair, Rule, STEPS, SYLLABIFICATION_LINES, SYLLABIFICATIONS, Table, dexonline_cuts,
+    rule_pairs, step_name,
 };
 
 /// At most this many words on a line of the report.
@@ -210,7 +210,7 @@ pub fn cited(rules: &grafia_reguli::Rules) -> HashSet<(Key, String)> {
 /// `reper_dex` of each rule cite already (`cited`).
 pub fn report(
     records: impl IntoIterator<Item = Record>,
-    known: &HashSet<String>,
+    known: &Known,
     notes: &HashMap<String, String>,
     date: &str,
     cited: &HashSet<(Key, String)>,
@@ -522,7 +522,7 @@ mod tests {
             ("apreciere", "-ci-e-"),
         ];
         let notes = notes.map(|(w, n)| (w.to_string(), n.to_string())).into();
-        let report = report(records, &HashSet::new(), &notes, "2026-11-11", &HashSet::new());
+        let report = report(records, &Known::default(), &notes, "2026-11-11", &HashSet::new());
         assert!(report.contains("pe datele dexonline din 2026-11-11"));
         assert!(!report.contains("<details"), "no HTML");
         // the line of the report that starts with `start`, and the whole line expected, each with
@@ -602,7 +602,7 @@ mod tests {
         // no disagreement and no candidate; no date
         let report = report(
             [Record::new(&["fier", "fier", "", "S"])],
-            &HashSet::new(),
+            &Known::default(),
             &HashMap::new(),
             "",
             &HashSet::new(),
@@ -639,7 +639,7 @@ mod tests {
                 Record::new(&["laureat", "laureat", "la-u-re-at", "S", "", "D"]),
                 Record::new(&["laureat", "laureat", "la-u-re-at", "S", "V", "D"]),
             ];
-            let report = report(records, &HashSet::new(), &HashMap::new(), "", cited);
+            let report = report(records, &Known::default(), &HashMap::new(), "", cited);
             report[report.find("## Candidații").expect("the candidates")..].to_string()
         };
         assert!(candidates(&HashSet::new()).contains("` `eat` (1): `laureat` (la-u-re-at)\n"));

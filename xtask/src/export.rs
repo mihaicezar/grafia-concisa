@@ -240,7 +240,7 @@ fn notes(date: &str) -> String {
     let year = date.split('-').next().unwrap_or_default();
     format!(
         "The records of [dexonline](https://dexonline.ro)'s database, data of {date}, as `grafia-pipeline export` \
-         writes them: `records.tsv` (the inflected forms), `known.txt` (the words the prefix rule checks against), \
+         writes them: `records.tsv` (the inflected forms), `known.txt` (the frequent words, for the prefix rule), \
          `date.txt` (the date of the data) and `dex-pronuntie.tsv` (the pronunciation notes of DEX '98 and \
          DEX '96, for the report of the rules). `cargo xtask data` builds `grafia.dat` from them.\n\
          \n\

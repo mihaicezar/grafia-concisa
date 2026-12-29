@@ -7,12 +7,12 @@
 //! without a paradigm, is explained by the records the build generates for it. A Latin name, which
 //! the conversion leaves as it is and never looks up, is explained by the rule that keeps it. It
 //! reads only the export.
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fmt::Write;
 
 use grafia_concisa::build::{Fields, Paradigms, Record, Tables, build, reading_traced, readings, spelled_from, valid};
 use grafia_concisa::rules::{
-    Derivation, Derived, Group, NO_CONVERT, PARADIGM_LINES, PARADIGMS, Pair, Source, concise_from_reference,
+    Derivation, Derived, Group, Known, NO_CONVERT, PARADIGM_LINES, PARADIGMS, Pair, Source, concise_from_reference,
     convert_text, groups, no_convert, normalize, obsolete, syllabifications, syllabify_traced,
 };
 
@@ -20,12 +20,7 @@ use crate::report::{counted, origin_name, result};
 
 /// The explanation of each of `words`, from the export's records, its known words and the
 /// pronunciation notes of DEX '98/'96 by headword.
-pub fn explain(
-    records: &[Record],
-    known: &HashSet<String>,
-    notes: &HashMap<String, String>,
-    words: &[String],
-) -> String {
+pub fn explain(records: &[Record], known: &Known, notes: &HashMap<String, String>, words: &[String]) -> String {
     let (tables, _) = build(records.iter().cloned(), known);
     let fields: Vec<Fields> = records.iter().map(Record::fields).collect();
     // the records of the forms that paradigme.yaml gives the lemmas without a paradigm
@@ -88,7 +83,7 @@ fn record(
     f: &Fields,
     dex: bool,
     paradigm: Option<usize>,
-    known: &HashSet<String>,
+    known: &Known,
     notes: &HashMap<String, String>,
 ) {
     let verb = f.flags.contains("V");
@@ -198,11 +193,16 @@ fn record(
 
 /// A word missing from the export: how the rules alone syllabify it, and its conversion. The
 /// build adds some of these to the database: the genitive and articulated plural of a name of
-/// `ee.yaml: nume` that dexonline lists without them (Andreei <- Andreea).
-fn unknown(out: &mut String, word: &str, tables: &Tables, known: &HashSet<String>) {
-    let what = match tables.forms.contains_key(word) {
-        true => "nu e în datele dexonline, dar e în baza de date: genitivul sau pluralul unui nume din ee.yaml: nume",
-        false => "nu e în datele dexonline: e un cuvânt necunoscut",
+/// `ee.yaml: nume` that dexonline lists without them (Andreei <- Andreea), with the words of the
+/// prefix step; the app has none for an unknown word, so its rules here have none either.
+fn unknown(out: &mut String, word: &str, tables: &Tables, known: &Known) {
+    let none = Known::default();
+    let (what, known) = match tables.forms.contains_key(word) {
+        true => (
+            "nu e în datele dexonline, dar e în baza de date: genitivul sau pluralul unui nume din ee.yaml: nume",
+            known,
+        ),
+        false => ("nu e în datele dexonline: e un cuvânt necunoscut", &none),
     };
     let _ = writeln!(out, "  {what}");
     let (syllabified, _, pairs) = syllabify_traced(word, "", known, false);
@@ -347,15 +347,21 @@ mod tests {
         // the notes of DEX '98/'96: apreciare's is that of its -iere form
         let notes = [("fier", "fier"), ("apreciere", "-ci-e-"), ("apreciare", "-ci-a-")];
         let notes = notes.map(|(w, n)| (w.to_string(), n.to_string())).into();
+        // a word that the prefix step finds only for the words of the database
+        let known = Known {
+            all: ["abordabil".to_string()].into(),
+            ..Known::default()
+        };
         let text = explain(
             &records,
-            &HashSet::new(),
+            &known,
             &notes,
             &[
                 "Fierului".into(),
                 "sfiește".into(),
                 "apreciarea".into(),
                 "fierăruși".into(),
+                "neabordabil".into(),
                 "miază".into(),
                 "piei".into(),
                 "alineează".into(),
@@ -419,6 +425,12 @@ fierăruși
     silabisirea, din reguli: fierăruși
       ie: diftong, de `{pasi.yaml:ie după labială sau palatală}` „ie după labială sau palatală”
     grafia: fẹrăruși
+
+neabordabil
+  nu e în datele dexonline: e un cuvânt necunoscut
+    silabisirea, din reguli: neabordabil
+      ea: diftong, de `{pasi.yaml:restul}` „restul”
+    grafia: nēbordabil
 
 miază
   lema miază, DEX-MDA-DOOM: https://dexonline.ro/definitie/miază

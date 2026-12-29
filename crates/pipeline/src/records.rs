@@ -8,7 +8,7 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use grafia_concisa::build::{Record, Stats, Tables, build};
+use grafia_concisa::build::{Record, Stats, Tables, build, known};
 use grafia_concisa::rules::normalize;
 use mysql::prelude::Queryable;
 use mysql::{Conn, OptsBuilder, Value, from_value_opt};
@@ -54,8 +54,8 @@ WHERE f.formNoAccent REGEXP '^[a-zăâîșț]+$'
 ORDER BY l.id, f.id
 ";
 
-// The words the prefix rule may find: every form of a common (lowercase),
-// frequent lexeme. The cutoff drops rare words like 'agră' (ne-agră) and 'azim'.
+// The frequent words, for the prefix step: every form of a common (lowercase), frequent lexeme.
+// The rare ones, like 'agră' (ne-agră), come from the records.
 const KNOWN_QUERY: &str = "
 SELECT DISTINCT f.formNoAccent
 FROM InflectedForm f
@@ -150,9 +150,13 @@ fn date(conn: &mut Conn) -> Result<String> {
 pub fn build_from_mysql(server: &Server) -> Result<(Tables, Stats, String)> {
     let mut conn = connect(server)?;
     let date = date(&mut conn)?;
-    let known = known_words(&mut conn)?;
-    // the records are streamed into the build; the first error stops them
+    let frequent = known_words(&mut conn)?;
+    // the records are streamed, into the known words, then into the build; the first error stops them
     let mut failed = None;
+    let known = {
+        let records = records(&mut conn)?.map_while(|record| record.map_err(|e| failed = Some(e)).ok());
+        known(frequent, records)
+    };
     let records = records(&mut conn)?.map_while(|record| record.map_err(|e| failed = Some(e)).ok());
     let (tables, stats) = build(records, &known);
     match failed {

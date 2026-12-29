@@ -76,10 +76,11 @@ pub fn rust(rules: &Rules) -> String {
         };
         let _ = writeln!(
             out,
-            "    Step {{ when: {}, prefixe: &[{}], rest_cunoscut: {}, non_prefixe: &[{}], verb: {}, tabel: {tabel}, cut: {} }},",
+            "    Step {{ when: {}, prefixe: &[{}], rest_cunoscut: {}, rest_rar: {:?}, non_prefixe: &[{}], verb: {}, tabel: {tabel}, cut: {} }},",
             entry(&s.entry),
             quoted(&s.prefixe),
             s.rest_cunoscut,
+            s.rest_rar,
             quoted(&s.non_prefixe),
             s.verb,
             s.hiat

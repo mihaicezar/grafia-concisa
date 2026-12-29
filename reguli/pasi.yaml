@@ -13,8 +13,9 @@
 # - prefixe: cuvântul începe cu unul dintre ele, iar perechea e ultima vocală a prefixului și
 #   litera de după el; rest_cunoscut: restul cuvântului e un cuvânt cunoscut (o formă a unei leme
 #   din dexonline scrise cu literă mică, cu frecvența de cel puțin 0,9), de cel puțin atâtea
-#   litere; non_prefixe: nu și când cuvântul începe cu unul dintre acestea, urmat de un cuvânt
-#   cunoscut;
+#   litere; rest_rar: sau orice formă a unei leme scrise cu literă mică, oricât de rară, de cel
+#   puțin atâtea litere; non_prefixe: nu și când cuvântul începe cu unul dintre acestea, urmat de
+#   un cuvânt cunoscut;
 # - doar: verb: doar la infinitivul unui verb;
 # - tabel: un tabel de excepții; pasul se aplică doar unde se aplică și o intrare a tabelului,
 #   altfel se încearcă pasul următor;
@@ -35,25 +36,30 @@
   exemple: [idee, aceea]   # comutatorul -eẹ/aẹ/oẹ citește -ee final ca e-ie
 
 # Cuvintele care încep ca un prefix urmat de un cuvânt cunoscut, dar n-au prefix: co- + ardă,
-# astă, acere, acăț. La fel se trece aici un cuvânt cu neo-, pseudo- sau alt prefix.
+# astă, acere, acăț, artă, re- + alea, geo- + agiu. La fel se trece aici un cuvânt cu neo-,
+# pseudo- sau alt prefix.
 - pas: nu e prefix
-  tipar: [^coard, ^coast, ^coacere, ^coacăț]
+  tipar: [^coard, ^coast, ^coacere, ^coacăț, ^coartă, ^coalea, ^coantă, ^coarce, ^realea,
+          ^geoagiu, ^reanghea]
   rezultat: diftong
-  exemple: [coardă, coastă, coacere, coacăț, coacăță]
+  exemple: [coardă, coastă, coacere, coacăț, coacăță, coartă, coalea, coantă, coarce, realea,
+            geoagiu, reanghea]
 
 - pas: prefix și un cuvânt cunoscut
   prefixe: [re, pre, ne, tele, co, semi, anti, multi, auto, micro, macro, foto, pseudo, bio, neo,
             radio, aero, agro, electro, hidro, termo, geo, proto, socio, psiho, stereo]
   rest_cunoscut: 4
+  rest_rar: 6   # la 4-5 litere ar potrivi greșit: coandră, neagră, reazim
   non_prefixe: [prea]   # prea- e alt prefix decât pre-: preacurat e o silabă, preîncălzi e pre-încălzi
   rezultat: hiat
   exemple: [reabilitat, reabonat, preaviz, neabonat, teleactualitate, coactiv, semiegiptean,
             antiaerian, antioxidant, multianual, multiorganic, autoanaliză, microagent,
             macroagregat, fotoactualitate, pseudoafix, bioacumulat, neoaristotelic,
             radioaliniament, aeroamfibie, agroalimentar, electroacustic, hidroagregat,
-            termoacustic, geoacustic, protoistorie, socioafectiv, psihoanalitic, stereoautograf]
-  contraexemple: [neam, autoare, coace, reazem, preacurat]   # rest prea scurt sau necunoscut; prea
-  reper_dex: [autoaprindere, antiaerian]
+            termoacustic, geoacustic, protoistorie, socioafectiv, psihoanalitic, stereoautograf,
+            neabordabil, neavenit]
+  contraexemple: [neam, autoare, coace, reazem, coandră, preacurat]   # rest prea scurt sau necunoscut; andră e rar; prea
+  reper_dex: [autoaprindere, antiaerian, neavenit, neabordabil]
 
 - pas: -ient
   tipar: [ient, ienț]

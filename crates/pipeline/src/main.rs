@@ -20,13 +20,14 @@ mod records;
 mod report;
 mod seed;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Parser};
 use grafia_concisa::build::{Stats, Tables, build};
+use grafia_concisa::rules::Known;
 use grafia_concisa::{RULES_HASH, datafile};
 use grafia_reguli::Level;
 
@@ -112,7 +113,7 @@ struct BuildArgs {
     /// A line with one column is a syllabified headword; empty lines and # comments are skipped.
     #[arg(long, value_name = "FILE")]
     text: Option<PathBuf>,
-    /// With --text: the words the prefix rule may find, one per line
+    /// With --text: the frequent words, one per line, for the prefix step
     #[arg(long, value_name = "FILE", requires = "text")]
     known: Option<PathBuf>,
     /// With --text: the date of the data (YYYY-MM-DD), which export writes to date.txt
@@ -130,7 +131,7 @@ fn main() -> Result<()> {
         Command::Build(args) => {
             if let Some(export) = &args.export {
                 let records = read(&export.join("records.tsv"))?;
-                let known = records::known_from_text(&read(&export.join("known.txt"))?);
+                let known = known(&read(&export.join("known.txt"))?, &records)?;
                 let date = records::date_from_text(&read(&export.join("date.txt"))?)?;
                 let messages = data_checks(&records, &known, &notes(export)?)?;
                 let errors: Vec<_> = messages.into_iter().filter(|m| m.level == Level::Error).collect();
@@ -144,10 +145,11 @@ fn main() -> Result<()> {
             let (tables, stats, date) = match &args.text {
                 Some(path) => {
                     let text = read(path)?;
-                    let known = match &args.known {
-                        Some(path) => records::known_from_text(&read(path)?),
-                        None => HashSet::new(),
+                    let frequent = match &args.known {
+                        Some(path) => read(path)?,
+                        None => String::new(),
                     };
+                    let known = known(&frequent, &text)?;
                     let date = match &args.date {
                         Some(path) => {
                             records::date_from_text(&read(path)?).with_context(|| path.display().to_string())?
@@ -171,7 +173,7 @@ fn main() -> Result<()> {
         }
         Command::Check { export } => {
             let records = read(&export.join("records.tsv"))?;
-            let known = records::known_from_text(&read(&export.join("known.txt"))?);
+            let known = known(&read(&export.join("known.txt"))?, &records)?;
             let messages = data_checks(&records, &known, &notes(&export)?)?;
             ensure!(
                 grafia_reguli::print(&messages, "reguli"),
@@ -181,7 +183,7 @@ fn main() -> Result<()> {
         }
         Command::Report { export, out } => {
             let records = read(&export.join("records.tsv"))?;
-            let known = records::known_from_text(&read(&export.join("known.txt"))?);
+            let known = known(&read(&export.join("known.txt"))?, &records)?;
             let date = records::date_from_text(&read(&export.join("date.txt"))?)?;
             let notes = notes(&export)?;
             let rules = rules()?;
@@ -200,13 +202,14 @@ fn main() -> Result<()> {
             Ok(())
         }
         Command::Explain { export, words } => {
-            let records: Vec<_> = records::from_text(&read(&export.join("records.tsv"))?)?.collect();
-            let known = records::known_from_text(&read(&export.join("known.txt"))?);
+            let text = read(&export.join("records.tsv"))?;
+            let known = known(&read(&export.join("known.txt"))?, &text)?;
+            let records: Vec<_> = records::from_text(&text)?.collect();
             print!("{}", explain::explain(&records, &known, &notes(&export)?, &words));
             Ok(())
         }
         Command::Seed { out } => {
-            let (tables, stats) = build(seed::records(), &HashSet::new());
+            let (tables, stats) = build(seed::records(), &Known::default());
             write(&out, &tables, &stats, "")
         }
     }
@@ -235,13 +238,16 @@ fn rules() -> Result<grafia_reguli::Rules> {
     }
 }
 
+/// The words of the prefix step: the frequent ones (the text of known.txt), and those of the
+/// records (the text of records.tsv).
+fn known(frequent: &str, records: &str) -> Result<Known> {
+    let frequent = records::known_from_text(frequent);
+    Ok(grafia_concisa::build::known(frequent, records::from_text(records)?))
+}
+
 /// The data checks of reguli/ on the records of an export (the text of records.tsv), its known
 /// words and its notes of DEX '98/'96.
-fn data_checks(
-    records: &str,
-    known: &HashSet<String>,
-    notes: &HashMap<String, String>,
-) -> Result<Vec<grafia_reguli::Message>> {
+fn data_checks(records: &str, known: &Known, notes: &HashMap<String, String>) -> Result<Vec<grafia_reguli::Message>> {
     let lemmas = check::lemmas(records::from_text(records)?);
     Ok(check::check(&rules()?, &lemmas, known, notes))
 }
