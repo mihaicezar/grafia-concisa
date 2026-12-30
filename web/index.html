@@ -158,7 +158,7 @@
         : engine.revert(input.value, $("ee").checked);
       output.replaceChildren();
       notes.replaceChildren();
-      // footnotes, one per key: an unknown -eele/-eelor stem, or an obsolete word
+      // footnotes, one per key: an unknown -eele/-eelor stem, an obsolete word, or a word's note
       const footnotes = [];
       const word = (text) => Object.assign(document.createElement("i"), { textContent: text });
       const footnote = (key, text) => {
@@ -200,6 +200,10 @@
           const [old, ...current] = seg.obsolete;  // one current form, or several (alineam: alinam, aliniam)
           const forms = current.flatMap((c, i) => (i ? [" sau ", word(c)] : [word(c)]));
           footnote(`old:${old.toLowerCase()}`, ["Forma ", word(old), " e învechită; forma actuală e ", ...forms, "."]);
+        }
+        if (seg.note) {
+          // every second piece, between two asterisks, is in italics
+          footnote(`note:${seg.note}`, seg.note.split("*").map((s, i) => (i % 2 ? word(s) : s)));
         }
       }
       for (const { text } of footnotes) {

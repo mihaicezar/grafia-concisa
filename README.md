@@ -11,6 +11,7 @@ Rules: [`concise-writing-spec.md`](concise-writing-spec.md) (in Romanian: [`READ
 - **Concis → standard**: the reverse. With **-eẹ/aẹ/oẹ**, the text is read as written with that rule.
 - A word with two readings (*ia*: *ė* or *ia*) shows both on a switch; a click picks one. **Copiază** copies the text with the picked spellings.
 - A word missing from the word data is converted by the rules alone and underlined with dots.
+- An obsolete form (*alineare*), or a word with a note (*grea*), has a footnote.
 
 Everything runs in the browser: the rules are the Rust core compiled to WebAssembly, and the word data is a file the page downloads once. After the first visit the site works offline, and it can be installed as an app (a PWA).
 
@@ -21,7 +22,7 @@ The project is one Rust core that every platform calls. It was first written in 
 | Part | Where | What | Status |
 |---|---|---|---|
 | Core | `crates/core` (crate `grafia-concisa`) | the rules, conversion and reverse conversion, the database builder, the data file | done |
-| Rule files | `reguli/`, `crates/reguli` (crate `grafia-reguli`) | the hand lists of the rules, the steps of the fallback rules and their exception tables, in YAML files a linguist edits, which the core's build compiles in ([`rule-files-plan.md`](rule-files-plan.md)) | stage 4 |
+| Rule files | `reguli/`, `crates/reguli` (crate `grafia-reguli`) | the hand lists of the rules, the notes of words, the steps of the fallback rules and their exception tables, in YAML files a linguist edits, which the core's build compiles in ([`rule-files-plan.md`](rule-files-plan.md)) | stage 4 |
 | Data file | `web/grafia.dat` (built, not committed) | the word database: [`fst`](https://crates.io/crates/fst) maps read in place, 0.8 MB (0.56 MB gzipped) | done |
 | Pipeline | `crates/pipeline` (binary `grafia-pipeline`) | loads dexonline into MariaDB, exports its records, and builds `grafia.dat` | done |
 | Web app | `crates/wasm`, `web/`, `xtask/` | the core in WASM, in a static page that works offline, on GitHub Pages | done |
@@ -87,7 +88,7 @@ The service worker keeps serving the version it cached. After a rebuild, close e
 ## How the web app works
 
 - `web/index.html` imports `grafia.js`, which wasm-bindgen generates and which loads `grafia_bg.wasm`. In parallel, the page fetches `grafia.dat.gz` and unpacks it with the browser's `DecompressionStream`, so the host needs no compression settings. `new Engine(bytes)` then checks the data file.
-- `engine.convert(text, ee, ai)` and `engine.revert(text, ee)` return `{text, segments, unknown}` and `{text, segments}`. A segment is `{t}`, plus `alts` (all the spellings of a homograph, the default first) and `unknown` (a word missing from the data) when they apply. `engine.date` is the date of the dexonline data, which the footer shows.
+- `engine.convert(text, ee, ai)` and `engine.revert(text, ee)` return `{text, segments, unknown}` and `{text, segments}`. A segment is `{t}`, plus `alts` (all the spellings of a homograph, the default first), `unknown` (a word missing from the data), `obsolete` (an obsolete word, then its current forms), `note` (the text of a word's footnote) and `literal` (a `[ ]` span) when they apply. `engine.date` is the date of the dexonline data, which the footer shows.
 - `web/sw.js` is the service worker. It caches every file of the site under a name that holds the build's version, `grafia-<version>`, and serves them from the cache first. A new version is cached beside the old one, with files fetched past the browser's HTTP cache so that none of the old ones slip in, and takes over once no page uses the old one. The old `grafia-` caches are then deleted, and only those: the other sites of `mihaicezar.github.io` share the same cache storage.
 - `cargo xtask web` writes `web/dist/`:
   1. it checks that `web/grafia.dat` opens and was built with the current rules, so a data file in an old format, or not rebuilt after a rule change, stops the build (`cargo xtask data` rebuilds it);
@@ -141,7 +142,7 @@ How these are turned into spellings is in the spec. The records are read in a fi
 
 ### Rule changes
 
-`web/grafia.dat` holds the rules' output for every word. It records the rules it was built with, `RULES_HASH`: a hash of the code of the files of `crates/core/src/rules/` and of `build.rs`, and of the values of the rule files of `reguli/` (not the examples of their steps and tables, nor the names of the steps), without comments or whitespace. `cargo xtask web` refuses a data file built with other rules, so after any change to the code of these files or to a value of a rule file, even one that changes no spelling, run `cargo xtask data` again; a change to their comments, to the examples of a step or a table, or to the name of a step, alone doesn't need it. No data file is committed: CI builds it on every push, from the pinned export and with the rules of the commit.
+`web/grafia.dat` holds the rules' output for every word. It records the rules it was built with, `RULES_HASH`: a hash of the code of the files of `crates/core/src/rules/` and of `build.rs`, and of the values of the rule files of `reguli/` (not the examples of their steps and tables, nor the names of the steps, nor the notes of `note.yaml`), without comments or whitespace. `cargo xtask web` refuses a data file built with other rules, so after any change to the code of these files or to a value of a rule file, even one that changes no spelling, run `cargo xtask data` again; a change to their comments, to the examples of a step or a table, or to the name of a step, alone doesn't need it. No data file is committed: CI builds it on every push, from the pinned export and with the rules of the commit.
 
 `cargo xtask diff BASE` lists, in Romanian, the words whose output the working tree changes against the commit BASE (`main`, for a branch):
 - it writes the snapshots of BASE, in a worktree (`target/diff-base`), and of the working tree into `data/snapshot/before` and `data/snapshot/after`, on the pinned export, or each on its own export when `dexonline.lock` changed;

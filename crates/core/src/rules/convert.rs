@@ -21,9 +21,10 @@ pub struct Row {
 
 /// A piece of converted text: `t`, plus `alts` (all its spellings, default
 /// first; empty if one), `unknown` (the original word, if missing from the
-/// database) and `obsolete` (an obsolete word, then its current forms, in the word's case:
-/// [Alineare, Aliniere], [Alineam, Alinam, Aliniam]), or `literal` (the text of a `[ ]` span, brackets dropped, left
-/// as it is). In JSON, `alts`, `unknown`, `obsolete` and `literal` are left out when empty or false.
+/// database), `obsolete` (an obsolete word, then its current forms, in the word's case:
+/// [Alineare, Aliniere], [Alineam, Alinam, Aliniam]) and `note` (the text of the word's footnote,
+/// see the function `note`), or `literal` (the text of a `[ ]` span, brackets dropped, left as it
+/// is). In JSON, `alts`, `unknown`, `obsolete`, `note` and `literal` are left out when empty or false.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Segment {
     pub t: String,
@@ -33,15 +34,28 @@ pub struct Segment {
     pub unknown: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub obsolete: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<&'static str>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub literal: bool,
 }
 
 impl Segment {
-    /// True for text with nothing to show or choose: no alternatives, no unknown or obsolete word, not a span.
+    /// True for text with nothing to show or choose: no alternatives, no unknown or obsolete word, no
+    /// note, not a span.
     pub fn is_plain(&self) -> bool {
-        self.alts.is_empty() && self.unknown.is_none() && self.obsolete.is_empty() && !self.literal
+        self.alts.is_empty()
+            && self.unknown.is_none()
+            && self.obsolete.is_empty()
+            && self.note.is_none()
+            && !self.literal
     }
+}
+
+/// The text of the footnote of a word (normalized), if `note.yaml` has one; its words between two
+/// asterisks are in italics: "Sens comun; există însă și cuvîntul *grea*, cu hiat."
+pub fn note(word: &str) -> Option<&'static str> {
+    NOTES.iter().find(|(w, _)| *w == word).map(|(_, text)| *text)
 }
 
 /// A word's spellings, default first; whether it is unknown; and an obsolete word's current forms.
@@ -111,7 +125,7 @@ pub(super) fn plain(segments: &mut Vec<Segment>, chunk: &str) {
 /// Converts a text with no span: segments, words without a candidate digraph never looked up,
 /// candidate words missing from the database converted by rules alone (`unknown` holds the
 /// original word). A homograph's segment, or an unknown word's with several spellings, has `alts`:
-/// all its spellings, the default (also in `t`) first.
+/// all its spellings, the default (also in `t`) first. The segment of a word of NOTES has its `note`.
 fn convert_chunk(text: &str, dict: &dyn Dictionary, ee: bool) -> Vec<Segment> {
     let text: String = text.nfc().collect();
     let matches: Vec<_> = WORD
@@ -150,17 +164,18 @@ fn convert_chunk(text: &str, dict: &dyn Dictionary, ee: bool) -> Vec<Segment> {
                 }
             })
             .collect();
-        if *unknown || options.len() > 1 || !obsolete.is_empty() {
-            let alts = if options.len() > 1 { options.clone() } else { Vec::new() };
-            segments.push(Segment {
-                t: options[0].clone(),
-                alts,
-                unknown: unknown.then(|| word.to_string()),
-                obsolete,
-                ..Segment::default()
-            });
+        let segment = Segment {
+            t: options[0].clone(),
+            alts: if options.len() > 1 { options } else { Vec::new() },
+            unknown: unknown.then(|| word.to_string()),
+            obsolete,
+            note: note(&key),
+            ..Segment::default()
+        };
+        if segment.is_plain() {
+            plain(&mut segments, &segment.t);
         } else {
-            plain(&mut segments, &options[0]);
+            segments.push(segment);
         }
         pos = m.end();
     }

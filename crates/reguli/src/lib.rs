@@ -25,6 +25,8 @@ pub const LEME: (&str, &str) = ("invechite.yaml", "leme");
 /// The paradigms of the lemmas that dexonline lists without one: a list of entries, each with
 /// an ending and a model word.
 pub const PARADIGME: &str = "paradigme.yaml";
+/// The footnotes of words, which map a word to the text of its note.
+pub const NOTE: &str = "note.yaml";
 /// The classes of letters of the contexts, which map a capital to its letters and digraphs.
 pub const CLASE: &str = "clase.yaml";
 /// The steps of the fallback rules, in order.
@@ -108,12 +110,12 @@ pub const CONTRAEXEMPLE: &str = "contraexemple";
 pub const REPER_DEX: &str = "reper_dex";
 
 /// The rule files, in the order of their messages, which is also the order they are read in:
-/// `SILABISIRI`, `LEME`'s file, `PARADIGME`, the files of `LISTS`, `CLASE` (which the contexts
-/// of the steps and of the tables use), `PASI`, then the files of `TABLES`.
+/// `SILABISIRI`, `LEME`'s file, `PARADIGME`, the files of `LISTS`, `NOTE`, `CLASE` (which the
+/// contexts of the steps and of the tables use), `PASI`, then the files of `TABLES`.
 pub fn files() -> Vec<&'static str> {
     let mut files = vec![SILABISIRI, LEME.0, PARADIGME];
     let lists = LISTS.iter().map(|l| l.file);
-    for file in lists.chain([CLASE, PASI]).chain(TABLES.iter().map(|t| t.file)) {
+    for file in lists.chain([NOTE, CLASE, PASI]).chain(TABLES.iter().map(|t| t.file)) {
         if !files.contains(&file) {
             files.push(file);
         }
@@ -243,6 +245,8 @@ pub struct Rules {
     pub lists: BTreeMap<&'static str, Vec<Value>>,
     /// The entries of each table of `TABLES`, in order, by its file.
     pub tables: BTreeMap<&'static str, Vec<Entry>>,
+    /// `note.yaml`: each word, with the text of its note.
+    pub note: Vec<(Value, Value)>,
     /// `clase.yaml`: each class, a capital, with its letters and digraphs.
     pub clase: Vec<(Value, Vec<Value>)>,
     /// `pasi.yaml`: the steps, in order.

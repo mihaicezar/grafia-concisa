@@ -297,6 +297,25 @@ impl File<'_> {
         composed
     }
 
+    /// Checks the characters of a text shown to the reader: an error for a decomposed letter, and
+    /// for ş, ţ with a cedilla and ã.
+    pub fn prose(&mut self, v: &Value) {
+        if !self.composed(v) {
+            return;
+        }
+        let wrong = [
+            ('ş', "ş cu sedilă; scrie ș, cu virgulă"),
+            ('Ş', "Ş cu sedilă; scrie Ș, cu virgulă"),
+            ('ţ', "ţ cu sedilă; scrie ț, cu virgulă"),
+            ('Ţ', "Ţ cu sedilă; scrie Ț, cu virgulă"),
+            ('ã', "ã; scrie ă"),
+            ('Ã', "Ã; scrie Ă"),
+        ];
+        for (_, hint) in wrong.iter().filter(|(c, _)| v.text.contains(*c)) {
+            self.error(v.at(), format!("„{}” are {hint}.", v.text));
+        }
+    }
+
     /// Checks a pattern of `tipar`, or an item of the context `key`: its letters, its classes
     /// (a capital, in a context only: C, V or one that `clase.yaml` defines), and its anchors:
     /// ^, the word's start, only at the start of a pattern or of an item of ante or non_ante,

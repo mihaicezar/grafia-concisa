@@ -54,6 +54,12 @@ fn convert() {
         json(engine.convert("Soare [fier], Traian", false, true)),
         r#"{"text":"Sōre fier, Traian","segments":[{"t":"Sōre "},{"t":"fier","literal":true},{"t":", Traian"}],"unknown":[]}"#
     );
+    // a word with a note, whose text has its words in italics between asterisks
+    let note = grafia_concisa::rules::note("grea").expect("a note of note.yaml");
+    assert_eq!(
+        json(engine.convert("Grea", true, true)),
+        format!(r#"{{"text":"Grē","segments":[{{"t":"Grē","note":"{note}"}}],"unknown":[]}}"#)
+    );
     // the switches, in order: ee, then ai
     assert_eq!(text(engine.convert("idee câine", true, false)), "ideẹ câine");
     assert_eq!(text(engine.convert("idee câine", false, true)), "idee cîine");

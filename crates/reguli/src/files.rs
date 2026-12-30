@@ -6,7 +6,7 @@ use marked_yaml::types::{MarkedMappingNode, MarkedSequenceNode};
 
 use crate::yaml::{At, File, VOWELS, duplicates, join, node_at, value};
 use crate::{
-    CLASE, CONTEXTS, CONTRAEXEMPLE, EXEMPLE, Entry, GIVEN_CLASSES, LEME, LISTS, Level, List, Message, Obsolete,
+    CLASE, CONTEXTS, CONTRAEXEMPLE, EXEMPLE, Entry, GIVEN_CLASSES, LEME, LISTS, Level, List, Message, NOTE, Obsolete,
     PARADIGME, PASI, Paradigm, REPER_DEX, Rules, SILABISIRI, Shape, Step, TABLES, TIPAR, Table, Texts, Value, files,
     is_yaml, list, table,
 };
@@ -67,6 +67,10 @@ pub(crate) fn read(texts: &Texts, mut messages: Vec<Message>, dir: &str) -> (Opt
         };
         if name == SILABISIRI {
             silabisiri(&mut f, &map, &mut rules);
+            continue;
+        }
+        if name == NOTE {
+            rules.note = note(&mut f, &map);
             continue;
         }
         if name == CLASE {
@@ -684,6 +688,68 @@ fn silabisiri(f: &mut File, map: &MarkedMappingNode, rules: &mut Rules) {
         }
         rules.silabisiri.push((word, readings));
     }
+}
+
+/// The pairs of vowels that the conversion looks a word up for.
+const DIGRAPHS: [&str; 4] = ["ie", "ia", "ea", "oa"];
+
+/// `note.yaml`: each word, which holds one of `DIGRAPHS`, then the text of its note, whose words
+/// in italics are between two asterisks.
+fn note(f: &mut File, map: &MarkedMappingNode) -> Vec<(Value, Value)> {
+    // an empty file would drop every note without a word
+    if map.is_empty() {
+        f.error((0, 0), "fișierul nu are nicio notă.".into());
+    }
+    let mut notes = Vec::new();
+    for (key, node) in map.iter() {
+        let word = value(key);
+        if f.letters(&word, false) {
+            f.inner_i(&word);
+            if !DIGRAPHS.iter().any(|d| word.text.contains(d)) {
+                f.error(
+                    word.at(),
+                    format!(
+                        "„{}” nu are ie, ia, ea sau oa, deci conversia nu îl caută și nota lui nu ar apărea niciodată.",
+                        word.text
+                    ),
+                );
+            }
+        }
+        let Node::Scalar(s) = node else {
+            f.error(
+                word.at(),
+                format!("„{0}” e urmat de textul notei lui: {0}: textul notei.", word.text),
+            );
+            continue;
+        };
+        let mut text = value(s);
+        // one line, however the file breaks it (> and | also end in a line break)
+        text.text = text.text.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
+        // an empty value starts where the next one does: it is reported at its word
+        if text.text.trim().is_empty() {
+            f.error(word.at(), format!("„{}” nu are nicio notă.", word.text));
+            continue;
+        }
+        f.prose(&text);
+        // the pieces between asterisks: every second one is in italics
+        let pieces: Vec<&str> = text.text.split('*').collect();
+        if pieces.len().is_multiple_of(2) {
+            f.error(
+                text.at(),
+                format!(
+                    "nota lui „{}” are o steluță fără pereche; cuvintele cu cursive stau între două steluțe: *cuvânt*.",
+                    word.text
+                ),
+            );
+        } else if pieces.iter().skip(1).step_by(2).any(|p| p.trim().is_empty()) {
+            f.error(
+                text.at(),
+                format!("nota lui „{}” are două steluțe cu nimic între ele.", word.text),
+            );
+        }
+        notes.push((word, text));
+    }
+    notes
 }
 
 /// The keys of an entry of `paradigme.yaml`: the required ones, then the others.

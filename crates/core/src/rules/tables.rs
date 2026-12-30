@@ -11,8 +11,8 @@ use super::*;
 // SYLLABIFICATION_LINES, the line of each word of SYLLABIFICATIONS; OBSOLETE_LINES, the line of
 // each lemma of OBSOLETE; PARADIGM_LINES, the line of each entry of PARADIGMS; TABLES, every table;
 // ENTRY_LINES, the line of each entry of each of them; STEP_NAMES and STEP_LINES, the name and
-// the line of each step of STEPS. They change nothing in a spelling, so RULES_HASH doesn't hash
-// them.
+// the line of each step of STEPS. And NOTES (note.yaml), each word with the text of its footnote
+// (see `note`). They change nothing in a spelling, so RULES_HASH doesn't hash them.
 include!(concat!(env!("OUT_DIR"), "/reguli_meta.rs"));
 
 /// The words that the prefix step may find after a prefix, normalized: dexonline's word forms.

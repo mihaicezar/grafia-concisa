@@ -1,7 +1,7 @@
 //! The core's build script (`src/build.rs` is the data file's builder, not this): it compiles
 //! the rule files of `reguli/` into `$OUT_DIR/reguli.rs`, which `src/rules/lists.rs` includes
 //! and `RULES_HASH` hashes, and into `$OUT_DIR/reguli_meta.rs`, the lines of the rules for the
-//! trace, which `src/rules/tables.rs` includes and `RULES_HASH` doesn't hash. A rule file with
+//! trace and the notes of words, which `src/rules/tables.rs` includes and `RULES_HASH` doesn't hash. A rule file with
 //! an error stops the build, with its messages (`cargo run -p grafia-reguli` prints them too,
 //! and in CI on the lines of the pull request).
 #![allow(clippy::disallowed_methods)] // a build script writes a file; the core lib may not
