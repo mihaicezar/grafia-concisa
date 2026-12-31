@@ -1,4 +1,4 @@
-//! The rule files of `reguli/`, which a linguist edits (`rule-files-plan.md`): reading them,
+//! The rule files of `reguli/`, which a linguist edits: reading them,
 //! with the line and column of every value, the loading checks, whose messages are in
 //! Romanian, and the Rust code the rules compile to. The core's build script
 //! (`crates/core/codegen.rs`) writes that code into the core, and `cargo run -p grafia-reguli`

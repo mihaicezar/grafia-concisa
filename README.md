@@ -22,7 +22,7 @@ The project is one Rust core that every platform calls. It was first written in 
 | Part | Where | What | Status |
 |---|---|---|---|
 | Core | `crates/core` (crate `grafia-concisa`) | the rules, conversion and reverse conversion, the database builder, the data file | done |
-| Rule files | `reguli/`, `crates/reguli` (crate `grafia-reguli`) | the hand lists of the rules, the notes of words, the steps of the fallback rules and their exception tables, in YAML files a linguist edits, which the core's build compiles in ([`rule-files-plan.md`](rule-files-plan.md)) | stage 4 |
+| Rule files | `reguli/`, `crates/reguli` (crate `grafia-reguli`) | the hand lists of the rules, the paradigms of the lemmas without one, the notes of words, the steps of the fallback rules and their exception tables, in YAML files a linguist edits, which the core's build compiles in | done |
 | Data file | `web/grafia.dat` (built, not committed) | the word database: [`fst`](https://crates.io/crates/fst) maps read in place, 0.8 MB (0.56 MB gzipped) | done |
 | Pipeline | `crates/pipeline` (binary `grafia-pipeline`) | loads dexonline into MariaDB, exports its records, and builds `grafia.dat` | done |
 | Web app | `crates/wasm`, `web/`, `xtask/` | the core in WASM, in a static page that works offline, on GitHub Pages | done |
@@ -61,6 +61,14 @@ cargo run --release -p grafia-pipeline -- seed              # small dev data fil
 ```
 
 `cargo xtask` runs from anywhere in the repository; the pipeline runs from its root, since its default paths are under `data/`, which git ignores. `cargo run --release -p grafia-pipeline -- help` lists the pipeline's commands and options.
+
+### Editing the rules
+
+A linguist changes a rule with no code and no MariaDB:
+1. Edit a file of [`reguli/`](reguli/), on GitHub or locally, and open a pull request. The comments at the top of each file say what it holds; the spec's *Rule files* gives the whole format.
+2. CI shows the errors, in Romanian, on their lines of the pull request. It then builds the data file, and comments with the words whose spelling changes and the lines of the report of the rules that change.
+3. Cezar and the linguist review these words. Merging the pull request deploys the web app with the new data file.
+4. For a wrong spelling found later, `cargo xtask explain WORD` names the rule that gave it, by file and line.
 
 ### Tests
 
