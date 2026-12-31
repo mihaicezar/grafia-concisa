@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use grafia_reguli::{
-    CLASE, LEME, LISTS, Level, Message, PARADIGME, PASI, SILABISIRI, TABLES, default_dir, files, list, load,
+    CLASE, LEME, LISTS, Level, Message, NOTE, PARADIGME, PASI, SILABISIRI, TABLES, default_dir, files, list, load,
     load_texts, meta, read_texts, rust, shown, table,
 };
 
@@ -145,6 +145,21 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     ("neconvertite.yaml", "nume_latine: [traian, oian, ăian, âian, eian, îian, uian]", &[]),
     // a-i.yaml
     ("a-i.yaml", "radacini_cu_a: [român, roman]", &["reguli/a-i.yaml:1:24: eroare: „roman” nu are â, deci nu e o rădăcină care își păstrează â."]),
+    // note.yaml: a word with a digraph, then a text, whose î and capitals are its own
+    ("note.yaml", "grea: Există și cuvîntul *grea*, cu *hiat*.\niarbă: >\n  Un text\n  pe două rânduri.\nvie: V\nsoare: \"*a*\"", &[]),
+    ("note.yaml", "# nimic", &["reguli/note.yaml: eroare: fișierul nu are nicio notă."]),
+    ("note.yaml", "greu: Un text.", &["reguli/note.yaml:1:1: eroare: „greu” nu are ie, ia, ea sau oa, deci conversia nu îl caută și nota lui nu ar apărea niciodată."]),
+    ("note.yaml", "Grea: Un text.", &["reguli/note.yaml:1:1: eroare: „Grea” are majuscula „G”; scrie cuvintele cu litere mici."]),
+    ("note.yaml", "cîinea: Un text.", &["reguli/note.yaml:1:1: avertisment: „cîinea” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles."]),
+    ("note.yaml", "grea: a\ngrea: b", &["reguli/note.yaml:2:1: eroare: „grea” apare de două ori ca cheie (întâi la rândul 1); păstreaz-o o singură dată."]),
+    ("note.yaml", "grea:", &["reguli/note.yaml:1:1: eroare: „grea” nu are nicio notă."]),
+    ("note.yaml", "grea: ' '", &["reguli/note.yaml:1:1: eroare: „grea” nu are nicio notă."]),
+    ("note.yaml", "grea: [a, b]", &["reguli/note.yaml:1:1: eroare: „grea” e urmat de textul notei lui: grea: textul notei."]),
+    ("note.yaml", "grea: Și *grea, cu hiat.", &["reguli/note.yaml:1:7: eroare: nota lui „grea” are o steluță fără pereche; cuvintele cu cursive stau între două steluțe: *cuvânt*."]),
+    ("note.yaml", "grea: Și *grea*, cu ** hiat.", &["reguli/note.yaml:1:7: eroare: nota lui „grea” are două steluțe cu nimic între ele."]),
+    ("note.yaml", "grea: Şi grea.", &["reguli/note.yaml:1:7: eroare: „Şi grea.” are Ş cu sedilă; scrie Ș, cu virgulă."]),
+    ("note.yaml", "grea: şi ţie, Ţie, cã Ã", &["reguli/note.yaml:1:7: eroare: „şi ţie, Ţie, cã Ã” are ş cu sedilă; scrie ș, cu virgulă.", "reguli/note.yaml:1:7: eroare: „şi ţie, Ţie, cã Ã” are ţ cu sedilă; scrie ț, cu virgulă.", "reguli/note.yaml:1:7: eroare: „şi ţie, Ţie, cã Ã” are Ţ cu sedilă; scrie Ț, cu virgulă.", "reguli/note.yaml:1:7: eroare: „şi ţie, Ţie, cã Ã” are ã; scrie ă.", "reguli/note.yaml:1:7: eroare: „şi ţie, Ţie, cã Ã” are Ã; scrie Ă."]),
+    ("note.yaml", "grea: sa\u{306}", &["reguli/note.yaml:1:7: eroare: „sa\u{306}” are o literă descompusă: o literă urmată de un semn diacritic separat; scrie-o ca un singur caracter."]),
     // a table: a list of entries
     ("hiat-oa.yaml", "tipar: [zoar$]", &["reguli/hiat-oa.yaml:1:6: eroare: fișierul e o listă de intrări, fiecare începând cu „- ”."]),
     ("hiat-oa.yaml", "", &["reguli/hiat-oa.yaml: eroare: fișierul nu are nicio intrare."]),
@@ -246,9 +261,9 @@ const BROKEN: &[(&str, &str, &[&str])] = &[
     // files that are no YAML, or hidden, are left alone; a YAML file must be a rule file
     ("notes.txt", "x", &[]),
     (".ee.yaml", "x", &[]),
-    ("ee.yml", "x: y", &["reguli/ee.yml: eroare: „ee.yml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
+    ("ee.yml", "x: y", &["reguli/ee.yml: eroare: „ee.yml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, note.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
     // a file that is not a rule file
-    ("silabisri.yaml", "neant: ne-ant", &["reguli/silabisri.yaml: eroare: „silabisri.yaml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
+    ("silabisri.yaml", "neant: ne-ant", &["reguli/silabisri.yaml: eroare: „silabisri.yaml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, note.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml."]),
 ];
 
 /// The rule files of the workspace's reguli/, by name, as load() reads them.
@@ -287,6 +302,7 @@ fn lists() {
             "neconvertite.yaml",
             "a-i.yaml",
             "necunoscute.yaml",
+            "note.yaml",
             "clase.yaml",
             "pasi.yaml",
             "diftong-ia.yaml",
@@ -304,7 +320,10 @@ fn lists() {
             LISTS.iter().all(|l| l.file != t.file && l.constant != t.constant),
             "{t:?}"
         );
-        assert!(![SILABISIRI, LEME.0, PARADIGME, CLASE, PASI].contains(&t.file), "{t:?}");
+        assert!(
+            ![SILABISIRI, LEME.0, PARADIGME, NOTE, CLASE, PASI].contains(&t.file),
+            "{t:?}"
+        );
         assert!(
             t.pair.chars().count() == 2 && t.pair.chars().all(|c| "aeiou".contains(c)),
             "{t:?}"
@@ -320,7 +339,7 @@ fn lists() {
             "{l:?}"
         );
         assert!(
-            ![SILABISIRI, PARADIGME, CLASE, PASI].contains(&l.file) && (l.file, l.key) != LEME,
+            ![SILABISIRI, PARADIGME, NOTE, CLASE, PASI].contains(&l.file) && (l.file, l.key) != LEME,
             "{l:?}"
         );
         assert!(l.plus.is_none_or(|(key, _)| list(l.file, key).is_some()), "{l:?}");
@@ -436,7 +455,7 @@ const RUNS: &[Run] = &[
     (&[], true, &["reguli/: fără erori."], true),
     (&[("necunoscute.yaml", "iesc: [eîti]")], false, &["{dir}/necunoscute.yaml:1:8: avertisment: „eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "{dir}/: fără erori, 1 avertisment."], true),
     // the messages by file, in the order of files(), and the files that are no rule files last
-    (&[("zz.yaml", "x: y"), ("necunoscute.yaml", "iesc: [eşti, eîti]"), ("a-i.yaml", "radacini_cu_a: [roman]"), ("silabisiri.yaml", "neant: ne-an")], false, &["{dir}/silabisiri.yaml:1:8: eroare: „ne-an” nu are literele lui „neant”.", "{dir}/a-i.yaml:1:17: eroare: „roman” nu are â, deci nu e o rădăcină care își păstrează â.", "{dir}/necunoscute.yaml:1:8: eroare: „eşti” are ş cu sedilă; scrie ș, cu virgulă.", "{dir}/necunoscute.yaml:1:14: avertisment: „eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "{dir}/zz.yaml: eroare: „zz.yaml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml.", "{dir}/: 4 erori, 1 avertisment."], false),
+    (&[("zz.yaml", "x: y"), ("necunoscute.yaml", "iesc: [eşti, eîti]"), ("a-i.yaml", "radacini_cu_a: [roman]"), ("silabisiri.yaml", "neant: ne-an")], false, &["{dir}/silabisiri.yaml:1:8: eroare: „ne-an” nu are literele lui „neant”.", "{dir}/a-i.yaml:1:17: eroare: „roman” nu are â, deci nu e o rădăcină care își păstrează â.", "{dir}/necunoscute.yaml:1:8: eroare: „eşti” are ş cu sedilă; scrie ș, cu virgulă.", "{dir}/necunoscute.yaml:1:14: avertisment: „eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "{dir}/zz.yaml: eroare: „zz.yaml” nu e un fișier de reguli; fișierele de reguli sunt silabisiri.yaml, invechite.yaml, paradigme.yaml, ee.yaml, neconvertite.yaml, a-i.yaml, necunoscute.yaml, note.yaml, clase.yaml, pasi.yaml, diftong-ia.yaml, hiat-ea.yaml, hiat-ie.yaml și hiat-oa.yaml.", "{dir}/: 4 erori, 1 avertisment."], false),
     // in CI, each message is also an annotation
     (&[("a-i.yaml", "radacini_cu_a: [roman]"), ("necunoscute.yaml", "iesc: [eîti]")], true, &["{dir}/a-i.yaml:1:17: eroare: „roman” nu are â, deci nu e o rădăcină care își păstrează â.", "::error file={dir}/a-i.yaml,line=1,col=17::„roman” nu are â, deci nu e o rădăcină care își păstrează â.", "{dir}/necunoscute.yaml:1:8: avertisment: „eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "::warning file={dir}/necunoscute.yaml,line=1,col=8::„eîti” are î în interiorul cuvântului; în grafia standard acolo se scrie â (câine), afară de compuse ca neînțeles.", "{dir}/: 1 eroare, 1 avertisment."], false),
     // an OS's or an editor's files are left alone
@@ -506,7 +525,7 @@ fn annotations() {
 /// The Rust code of a small set of rule files: AE_OE holds the names in -oe of NAMES too; a
 /// table, its pair and its result, with each entry's patterns and contexts; the classes; the
 /// steps, with their tables; no word, comment, reper_dex or name of a step; and the lines of the rules and
-/// the names of the steps, apart.
+/// the names of the steps, apart, with the notes.
 #[test]
 fn rust_code() {
     let mut texts = BTreeMap::new();
@@ -527,6 +546,7 @@ fn rust_code() {
         ("neconvertite.yaml", "nume_latine: [traian]"),
         ("a-i.yaml", "radacini_cu_a: [român, rumân]"),
         ("necunoscute.yaml", "iesc: [ești, asca]"),
+        ("note.yaml", "# grea\ngrea: Și *grea*, \"cu hiat\".\nvie: |\n  Un text\n  pe două  rânduri.\n"),
         (
             "diftong-ia.yaml",
             "# chiar
@@ -612,7 +632,7 @@ pub static STEPS: [Step; 9] = [
     Step { when: Entry { tipar: &[], ante: &[], non_ante: &[], post: &[], non_post: &[] }, prefixe: &[], rest_cunoscut: 0, rest_rar: None, non_prefixe: &[], verb: false, tabel: None, cut: false },
 ];
 "#;
-    let expected_meta = r#"// Generated by grafia-reguli from reguli/ (crates/core/codegen.rs): the lines of the rules, not in RULES_HASH.
+    let expected_meta = r#"// Generated by grafia-reguli from reguli/ (crates/core/codegen.rs): the lines of the rules and the notes, not in RULES_HASH.
 pub const SYLLABIFICATION_LINES: &[usize] = &[1, 2];
 pub const OBSOLETE_LINES: &[usize] = &[2, 3];
 pub const PARADIGM_LINES: &[usize] = &[2, 3];
@@ -625,6 +645,10 @@ pub const ENTRY_LINES: [&[usize]; 4] = [
 ];
 pub const STEP_NAMES: [&str; 9] = ["e-e", "prefix", "ea", "oa", "ii", "ia", "ier", "ie", "restul"];
 pub const STEP_LINES: [usize; 9] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+pub const NOTES: &[(&str, &str)] = &[
+    ("grea", "Și *grea*, \"cu hiat\"."),
+    ("vie", "Un text pe două rânduri."),
+];
 "#;
     let (rules, messages) = load_texts(&texts);
     assert_eq!(strings(&messages), Vec::<String>::new());

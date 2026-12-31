@@ -1,0 +1,12 @@
+# Notele de subsol ale unor cuvinte: cuvânt: textul notei.
+# Nota apare sub textul convertit din grafia standard în cea concisă, o singură dată, oricum ar
+# fi scris cuvântul (grea, Grea, GREA). Nu schimbă nicio grafie și nu adaugă niciun comutator.
+#
+# - Cuvântul are ie, ia, ea sau oa (pe celelalte conversia nu le caută) și e chiar forma din
+#   text: nota lui grea nu apare la greaua.
+# - Ce e între două steluțe apare cu cursive: *grea*. Textul se scrie cum îl vede cititorul,
+#   deci cu î, ca restul paginii (cuvîntul). Un text care începe cu o steluță sau are „: ” se
+#   pune între ghilimele.
+
+# adjectivul (← greu) și verbul rar a grea (DEX '98: gre-a) se scriu la fel, grē
+grea: Sens comun; există însă și cuvîntul *grea*, cu hiat.

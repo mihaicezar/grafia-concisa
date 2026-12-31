@@ -27,8 +27,9 @@ impl Engine {
     }
 
     /// Standard -> concise, with the -ee and â -> î switches:
-    /// `{text, segments: [{t, alts?, unknown?, obsolete?}], unknown}`, where `obsolete` is
-    /// [the obsolete word, then its current forms].
+    /// `{text, segments: [{t, alts?, unknown?, obsolete?, note?, literal?}], unknown}`, where
+    /// `obsolete` is [the obsolete word, then its current forms], and `note` the text of the word's
+    /// footnote, its words in italics between two asterisks.
     pub fn convert(&self, text: &str, ee: bool, ai: bool) -> Result<JsValue, JsError> {
         let conversion = grafia_concisa::convert(text, &self.dict, Options { ee, ai });
         Ok(serde_wasm_bindgen::to_value(&conversion)?)

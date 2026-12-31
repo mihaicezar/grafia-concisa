@@ -275,6 +275,19 @@ const HOMOGRAPHS: &[(&str, &[&str])] = &[
     ("trahean", &["traheēn", "trahean"]),
     ("mediteraneeni", &[]), // a form of mediteraneean too
 ];
+// The records of the words of NOTED, for the test DB.
+const NOTE_RECORDS: &[&[&str]] = &[
+    &["grea", "grea", "", "S", "V"],
+    &["grea", "greu", "", "S"],
+    &["greaua", "greu", "", "S"],
+];
+// Footnotes of note.yaml: (text, the segments with a note), grea alone having one
+const NOTED: &[(&str, &[&str])] = &[
+    ("O casă grea.", &["grē"]),
+    ("Grea, GREA", &["Grē", "GRĒ"]), // in any case
+    ("greaua soare", &[]),           // the form itself only
+    ("[grea] grē", &[]),             // a span is left as it is, and grē is no word
+];
 // (text, number of segments): plain text is merged into one segment, others stay apart
 const SEGMENTS: &[(&str, usize)] = &[
     ("Soare și ia", 2),     // "Sōre și ", ia
@@ -282,6 +295,7 @@ const SEGMENTS: &[(&str, usize)] = &[
     ("zzoa mare", 2),       // zzō (unknown), " mare"
     ("Un fier", 1),         // plain text, then a word with one spelling: one segment
     ("alineez mare", 2),    // an obsolete word stays apart
+    ("O casă grea.", 3),    // ... and a word with a note
     ("Fier [soare] ia", 4), // "Fẹr ", the span, " ", ia
     ("[a][b]", 2),          // spans stay apart
     ("[a] b", 2),           // a span is not merged with plain text
@@ -1123,6 +1137,7 @@ fn records() -> Vec<Record> {
         OBSOLETE_RECORDS,
         PARADIGM_RECORDS,
         INVALID_RECORDS,
+        NOTE_RECORDS,
     ] {
         records.extend(table.iter().map(|r| Record::new(r)));
     }
@@ -1395,6 +1410,28 @@ fn obsolete_words() {
             let lowercase = (!lowercase.is_empty()).then_some(lowercase);
             f.check((name, word, "lookup"), r.obsolete.get(*word).cloned(), lowercase);
         }
+    }
+    f.assert();
+}
+
+#[test]
+fn notes() {
+    let mut f = Failures::default();
+    let grea = grafia_concisa::rules::note("grea");
+    assert!(grea.is_some());
+    for (name, dict) in dicts() {
+        for (text, expected) in NOTED {
+            let r = convert(text, dict, Options::default());
+            let noted: Vec<_> = r.segments.iter().filter(|s| s.note.is_some()).collect();
+            let got: Vec<_> = noted.iter().map(|s| s.t.clone()).collect();
+            f.check((name, text), got, strings(expected));
+            // the note comes with no switch, and marks no word as unknown
+            let bare = |s: &&grafia_concisa::Segment| s.note == grea && s.alts.is_empty() && s.unknown.is_none();
+            f.check((name, text, "bare"), noted.iter().all(bare), true);
+        }
+        // concise -> standard has no notes
+        let r = revert("grea grē", dict, true);
+        f.check((name, "revert"), r.segments.iter().all(|s| s.note.is_none()), true);
     }
     f.assert();
 }

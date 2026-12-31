@@ -15,7 +15,7 @@
 //!   - `revert.tsv`: each spelling in `forms`, reverted without and with the -ee switch.
 //!
 //! A conversion is one line: each segment as text<alternatives>?unknown word!current forms
-//! (of an obsolete word, /-separated), joined by ¦.
+//! (of an obsolete word, /-separated)#note, joined by ¦.
 //! Run: cargo run --release -p grafia-concisa --example snapshot -- [DATA [OUT]]
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)] // the example does file I/O; the core lib may not
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -28,7 +28,7 @@ use grafia_concisa::{Dictionary, Segment};
 
 const SWITCHES: [(bool, bool); 4] = [(false, true), (true, true), (false, false), (true, false)]; // (ee, ai)
 
-/// One line per text: each segment's text, <its alternatives>, ?its unknown word, !its current forms.
+/// One line per text: each segment's text, <its alternatives>, ?its unknown word, !its current forms, #its note.
 fn render(segments: &[Segment]) -> String {
     let rendered: Vec<String> = segments
         .iter()
@@ -42,6 +42,9 @@ fn render(segments: &[Segment]) -> String {
             }
             if let [_, current @ ..] = s.obsolete.as_slice() {
                 x += &format!("!{}", current.join("/"));
+            }
+            if let Some(note) = s.note {
+                x += &format!("#{note}");
             }
             x
         })
